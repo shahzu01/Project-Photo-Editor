@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Photo Editor">
+<meta name="theme-color" content="#1F3864">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<title>Project Photo Editor</title>
+<style>
+:root{--navy:#1F3864;--bg:#f4f5f7;--card:#fff;--line:#d9dce1;--mut:#5f6673;--acc:#1f5fd6;--red:#c62828}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;background:var(--bg);color:#1b1f24;font-size:15px}
+header{background:var(--navy);color:#fff;padding:10px 14px calc(8px);position:sticky;top:0;z-index:5}
+header h1{font-size:17px;margin:0 0 6px;font-weight:600}
+header .sub{font-size:12px;opacity:.8}
+nav{display:flex;gap:4px;margin-top:8px;overflow-x:auto}
+nav button{background:transparent;color:#cfd8ea;border:0;padding:7px 12px;border-radius:8px;font-size:14px;white-space:nowrap}
+nav button.on{background:#fff;color:var(--navy);font-weight:600}
+main{padding:12px;max-width:1100px;margin:0 auto}
+section{display:none}section.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grow{flex:1;min-width:140px}
+button,.btn{font:inherit;font-size:14px;padding:8px 12px;border-radius:8px;border:1px solid #b8bec8;background:#fff;color:#1b1f24;cursor:pointer}
+button.pri{background:var(--navy);color:#fff;border-color:var(--navy)}
+button.danger{color:var(--red);border-color:#e3b3b3}
+button.sm{padding:4px 8px;font-size:13px}
+input,select,textarea{font:inherit;font-size:15px;padding:7px 9px;border:1px solid #b8bec8;border-radius:8px;background:#fff;max-width:100%}
+textarea{width:100%;min-height:54px}
+label.f{display:block;font-size:12px;color:var(--mut);margin:8px 0 3px}
+.mut{color:var(--mut);font-size:13px}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.ph{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;cursor:pointer;position:relative}
+.ph .im{height:110px;background:#e6e8ec;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.ph .im img{max-width:100%;max-height:100%}
+.ph .t{padding:6px 8px;font-size:12px;line-height:1.35}
+.ph .t b{font-size:13px}
+.ph .sel{position:absolute;top:6px;left:6px;width:20px;height:20px}
+.chip{display:inline-block;padding:1px 7px;border-radius:10px;font-size:11px;font-weight:600;color:#fff}
+.st-ok{color:#2e7d32}.st-review{color:#b26a00}.st-nogps,.st-nomatch{color:var(--red)}
+.fchips{display:flex;flex-wrap:wrap;gap:6px}
+.fchips button{border-width:2px}
+#prev{width:100%;max-height:62vh;object-fit:contain;background:#222;border-radius:8px;display:block}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl td,.tbl th{border-bottom:1px solid var(--line);padding:5px 4px;text-align:left;vertical-align:middle}
+.tbl input,.tbl select{font-size:13px;padding:4px 6px}
+.edit-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px}
+@media(max-width:760px){.edit-grid{grid-template-columns:1fr}}
+.types{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.types button.on{background:#e6eefc;border-color:var(--acc);color:var(--acc)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#222;color:#fff;padding:9px 14px;border-radius:8px;font-size:14px;display:none;z-index:9;max-width:90vw}
+.prog{height:6px;background:#e3e6ea;border-radius:3px;overflow:hidden;margin-top:8px}.prog div{height:100%;background:var(--acc);width:0}
+.diff{max-height:300px;overflow:auto;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:6px}
+.hide{display:none!important}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}.tw table{min-width:520px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Project Photo Editor</h1>
+  <div class="sub" id="projsub"></div>
+  <nav>
+    <button data-s="photos" class="on">Photos</button>
+    <button data-s="edit">Edit</button>
+    <button data-s="batch">Batch &amp; export</button>
+    <button data-s="setup">Setup</button>
+  </nav>
+</header>
+<main>
+
+<!-- PHOTOS -->
+<section id="s-photos" class="on">
+  <div class="card">
+    <div class="row">
+      <div class="grow"><label class="f" for="imType">Inspection type for new photos</label><select id="imType" style="width:100%"></select></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label class="btn pri">Add photos<input id="fileIn" type="file" accept="image/*,.heic,.heif" multiple class="hide"></label>
+      <label class="btn">Take photo<input id="camIn" type="file" accept="image/*" capture="environment" class="hide"></label>
+      <span class="mut" id="imStat"></span>
+    </div>
+    <div class="prog hide" id="imProg"><div></div></div>
+    <p class="mut" style="margin:8px 0 0">Photos stay on this device. On iPhone, choose photos through <b>Files</b> (or AirDrop to a computer) so the location is kept; the Photos picker can remove it. Photos with no location are flagged so you can pick the structure.</p>
+  </div>
+  <div class="card">
+    <div class="row">
+      <select id="flt"><option value="all">All photos</option><option value="review">Needs review</option><option value="nofile">Photo file not loaded</option></select>
+      <select id="fltType"></select>
+      <span class="mut grow" id="cnt"></span>
+      <button class="sm" id="selAll">Select all</button>
+      <button class="sm danger" id="delSel">Remove selected</button>
+    </div>
+  </div>
+  <div class="list" id="plist"></div>
+</section>
+
+<!-- EDIT -->
+<section id="s-edit">
+  <div id="noEdit" class="card mut">Pick a photo on the Photos screen.</div>
+  <div id="editWrap" class="edit-grid hide">
+    <div>
+      <img id="prev" alt="Labelled photo preview">
+      <div class="row" style="margin-top:8px">
+        <button id="bPrev">&larr; Prev</button>
+        <button id="rotL" aria-label="Rotate left">&#8634; Rotate</button>
+        <button id="rotR" aria-label="Rotate right">Rotate &#8635;</button>
+        <button id="bNext">Next &rarr;</button>
+        <span class="mut grow" id="eInfo"></span>
+      </div>
+    </div>
+    <div class="card">
+      <label class="f" for="eType">Inspection type</label><select id="eType" style="width:100%"></select>
+      <label class="f" for="eStruct">Structure (nearest first)</label>
+      <div class="row"><select id="eStruct" class="grow"></select><input id="eSearch" placeholder="Search e.g. 2-77" style="width:130px"></div>
+      <div class="mut" id="eLoc" style="margin-top:4px"></div>
+      <label class="f">Finding</label><div class="fchips" id="eFind"></div>
+      <div id="eFields"></div>
+      <label class="row" style="margin-top:10px;font-size:13px"><input type="checkbox" id="eOnly"> Change this photo only (otherwise all photos of this structure change)</label>
+    </div>
+  </div>
+</section>
+
+<!-- BATCH -->
+<section id="s-batch">
+  <div class="card">
+    <h3 style="margin:0 0 6px;font-size:16px">Update many photos from Excel or PDF</h3>
+    <div class="row">
+      <select id="bType"></select>
+      <button id="dlTpl">Get Excel template</button>
+      <label class="btn">Load Excel / PDF<input id="batchIn" type="file" accept=".xlsx,.xls,.csv,.pdf" class="hide"></label>
+    </div>
+    <p class="mut">The template has one row per photo. Fill in or change any column, then load it back. Any other Excel file works too: you'll be asked which column is the structure number and which columns go to which label field (all photos of that structure are updated). PDFs made by this app can be loaded back.</p>
+    <div id="mapBox" class="hide"></div>
+    <div id="diffBox" class="hide"></div>
+  </div>
+  <div class="card">
+    <h3 style="margin:0 0 6px;font-size:16px">Export</h3>
+    <div class="row">
+      <select id="exWhich"><option value="all">All photos</option><option value="new">Not exported yet</option><option value="sel">Selected photos</option></select>
+      <label class="mut" for="exChunk">Photos per zip</label><input id="exChunk" type="number" min="1" max="500" style="width:80px">
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button class="pri" id="exZip">Export full-resolution JPGs</button>
+      <button id="exPdf">Photo report PDF</button>
+      <button id="exXls">Photo list Excel</button>
+    </div>
+    <div class="prog hide" id="exProg"><div></div></div>
+    <p class="mut" id="exStat">Labelled photos keep the full camera resolution and the phone's date, time and GPS.</p>
+  </div>
+</section>
+
+<!-- SETUP -->
+<section id="s-setup">
+  <div class="card">
+    <h3 style="margin:0 0 6px;font-size:16px">Inspection types</h3>
+    <div class="types" id="tList"></div>
+    <div id="tEdit"></div>
+  </div>
+  <div class="card">
+    <h3 style="margin:0 0 6px;font-size:16px">Project</h3>
+    <div class="row">
+      <div><label class="f" for="pContract">Contract</label><input id="pContract"></div>
+      <div><label class="f" for="pPin">PIN</label><input id="pPin"></div>
+    </div>
+    <label class="f">Locations and side of road (LT / RT of stationing)</label>
+    <div class="tw"><table class="tbl" id="locTbl"></table></div>
+    <button class="sm" id="addLoc" style="margin-top:6px">Add location</button>
+  </div>
+  <div class="card">
+    <h3 style="margin:0 0 6px;font-size:16px">Structure list</h3>
+    <p class="mut" id="sInfo"></p>
+    <div class="row">
+      <button id="sDl">Download list (Excel)</button>
+      <label class="btn">Load list (Excel)<input id="sIn" type="file" accept=".xlsx,.xls,.csv" class="hide"></label>
+      <button id="sReset">Reset to contract plans</button>
+    </div>
+  </div>
+  <div class="card">
+    <h3 style="margin:0 0 6px;font-size:16px">Setup file</h3>
+    <p class="mut">Save your setup to copy it to another device or start the next contract from it.</p>
+    <div class="row">
+      <button id="cfgSave">Save setup file</button>
+      <label class="btn">Load setup file<input id="cfgIn" type="file" accept=".json" class="hide"></label>
+      <button class="danger" id="cfgReset">Reset setup to defaults</button>
+      <button class="danger" id="wipe">Remove all photos and labels</button>
+    </div>
+  </div>
+</section>
+</main>
+<div id="toast"></div>
+
+<script src="vendor/exifr.js"></script>
+<script src="vendor/piexif.js"></script>
+<script src="vendor/xlsx.full.min.js"></script>
+<script src="vendor/jszip.min.js"></script>
+<script src="vendor/jspdf.umd.min.js"></script>
+<script src="vendor/stripjpeg.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
