@@ -217,8 +217,21 @@ async function addFiles(files, fromCamera) {
     var ex = RECS.filter(function (r) { return r.key === key; })[0];
     FILES[key] = f;
     if (ex) { relinked++; continue; }
-    var meta = await readMeta(f), thumb = '', pay = await readPayload(f);
-    try { var im = await loadImage(f); thumb = makeThumb(im, pay && pay.h); freeImage(im); } catch (e) { thumb = ''; }
+    var meta = await readMeta(f), thumb = '', pay = await readPayload(f), bandOnly = null;
+    try {
+      var im = await loadImage(f);
+      if (pay && pay.h && pay.w && im.naturalWidth !== pay.w) pay.h = Math.round(pay.h * im.naturalWidth / pay.w);
+      if (!pay) {
+        var NW = im.naturalWidth, NH = im.naturalHeight;
+        for (var si = SENT.length - 1; si >= 0 && !pay; si--) {
+          var e = SENT[si]; if (Math.abs(e.T / e.W - NH / NW) > 0.01) continue;
+          var ch = Math.round(e.H * NW / e.W);
+          if (fpDiff(fingerprint(im, 0, 0, NW, ch, 0), e.fp) < 10) { pay = clone(e.pay); pay.h = ch; }
+        }
+        if (!pay) bandOnly = findBand(im);
+      }
+      thumb = makeThumb(im, (pay && pay.h) || bandOnly); freeImage(im);
+    } catch (e2) { thumb = ''; }
     var r = { key: key, name: f.name, size: f.size, type: type, time: meta.time, lat: meta.lat, lon: meta.lon, gpsSrc: meta.lat != null ? 'photo' : 'none',
       make: meta.make, model: meta.model, struct: null, manual: false, cands: [], status: 'ok', finding: null, vals: {}, rot: 0, thumb: thumb, exported: false, added: Date.now() };
     if (r.lat == null && devPos) { r.lat = devPos.lat; r.lon = devPos.lon; r.gpsSrc = 'device'; }
@@ -238,6 +251,7 @@ async function addFiles(files, fromCamera) {
       if (pay.o) { if (pay.o.time) r.time = pay.o.time; if (pay.o.lat != null) { r.lat = pay.o.lat; r.lon = pay.o.lon; r.gpsSrc = pay.o.gpsSrc || 'photo'; } r.make = pay.o.make || r.make; r.model = pay.o.model || r.model; }
       relabeled++;
     }
+    if (!pay && bandOnly) { r.cropH = bandOnly; r.relabel = true; relabeled++; }
     matchRec(r);
     if (pay && pay.struct) { r.struct = pay.struct; r.manual = !!pay.manual || r.struct !== (r.cands[0] && r.cands[0][0]); r.status = 'ok'; }
     if (fromCamera) { r.kept = true; r.saved = false; await dbPut('files', f, key); LASTCAM.push(key); }
@@ -391,6 +405,41 @@ async function addMetadata(blob, ex, pl) {
   while (head[i] === 0xFF && (head[i + 1] === 0xE1)) { i += 2 + ((head[i + 2] << 8) | head[i + 3]); }
   return new Blob([blob.slice(0, 2), seg(0xE1, ex), seg(0xE1, xmpBytes(pl)), blob.slice(i)], { type: 'image/jpeg' });
 }
+function fingerprint(src, sx, sy, sw, sh, rot) {
+  /* 16x16 grey thumbnail of the photo area, used to recognise our labelled photos even if the phone strips their data */
+  var c = document.createElement('canvas'); c.width = 16; c.height = 16; var x = c.getContext('2d');
+  x.save(); x.translate(8, 8); x.rotate((rot || 0) * Math.PI / 180);
+  var w = rot % 180 ? 16 : 16, h = 16; x.drawImage(src, sx, sy, sw, sh, -w / 2, -h / 2, w, h); x.restore();
+  var d = x.getImageData(0, 0, 16, 16).data, out = [];
+  for (var i = 0; i < d.length; i += 4) out.push(Math.round(d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11));
+  return out;
+}
+function fpDiff(a, b) { var s = 0; for (var i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]); return s / a.length; }
+var SENT = [];
+async function rememberSent(r, W, H, T, fp) {
+  var e = { fp: fp, W: W, H: H, T: T, pay: JSON.parse(decodeURIComponent(escape(atob(payloadOf(r, H, W).slice(5, -4))))), at: Date.now() };
+  SENT = SENT.filter(function (x) { return fpDiff(x.fp, fp) > 2 || x.pay.o.name !== e.pay.o.name; }); SENT.push(e);
+  if (SENT.length > 3000) SENT = SENT.slice(-3000);
+  await dbPut('kv', SENT, 'sent');
+}
+function findBand(im) {
+  /* look for our label at the bottom: navy body, a colour banner, then the black strip */
+  var w = 120, h = Math.round(im.naturalHeight * w / im.naturalWidth), c = document.createElement('canvas'); c.width = w; c.height = h;
+  var x = c.getContext('2d'); x.drawImage(im, 0, 0, w, h); var d = x.getImageData(0, 0, w, h).data;
+  var near = function (y, col, tol) { var n = 0; for (var i = 0; i < w; i++) { var p = (y * w + i) * 4; if (Math.abs(d[p] - col[0]) < tol && Math.abs(d[p + 1] - col[1]) < tol && Math.abs(d[p + 2] - col[2]) < tol) n++; } return n / w; };
+  var y = h - 1; if (near(y, [31, 56, 100], 28) < 0.55) return null;
+  while (y > 0 && near(y, [31, 56, 100], 28) >= 0.4) y--;
+  var top = y; while (y > 0 && top - y < h * 0.25 && near(y, [20, 20, 20], 22) < 0.5) y--;
+  if (near(y, [20, 20, 20], 22) < 0.5) return null;
+  while (y > 0 && near(y, [20, 20, 20], 22) >= 0.4) y--;
+  var cut = Math.round((y + 1) * im.naturalHeight / h);
+  /* refine at full height around the coarse edge */
+  var win = Math.ceil(im.naturalHeight / h) * 3, y0 = Math.max(0, cut - win), hh = Math.min(im.naturalHeight - y0, win * 2);
+  var c2 = document.createElement('canvas'); c2.width = w; c2.height = hh; var x2 = c2.getContext('2d');
+  x2.drawImage(im, 0, y0, im.naturalWidth, hh, 0, 0, w, hh); var d2 = x2.getImageData(0, 0, w, hh).data;
+  for (var yy = 0; yy < hh; yy++) { var n = 0; for (var i = 0; i < w; i++) { var p = (yy * w + i) * 4; if (d2[p] < 42 && d2[p + 1] < 42 && d2[p + 2] < 42) n++; } if (n / w >= 0.6) { cut = y0 + yy; break; } }
+  return cut > im.naturalHeight * 0.4 ? cut : null;
+}
 async function readPayload(file) {
   try {
     var b = new Uint8Array(await file.slice(0, 262144).arrayBuffer()), s = '';
@@ -425,6 +474,7 @@ async function renderFull(r) {
     }
     bc.width = 1; bc.height = 1; blob = await addMetadata(enc.finish(), ex, pl);
   }
+  try { var fp = fingerprint(im, 0, 0, iw, ih, rot); await rememberSent(r, W, H, T, fp); } catch (e) {}
   freeImage(im);
   return { blob: blob, W: W, H: T };
 }
@@ -444,7 +494,8 @@ async function renderPreview(r, maxW) {
 }
 
 /* ---------------- UI: header / nav ---------------- */
-function renderHeader() { var p = SETUP.project; $('#projsub').textContent = (p.contract || 'No contract set') + (p.pin ? ' / PIN ' + p.pin : '') + ' - ' + RECS.length + ' photos'; }
+var APPVER = 'v7';
+function renderHeader() { var p = SETUP.project; $('#projsub').textContent = (p.contract || 'No contract set') + (p.pin ? ' / PIN ' + p.pin : '') + ' - ' + RECS.length + ' photos - app ' + APPVER; }
 function show(s) { $$('nav button').forEach(function (b) { b.classList.toggle('on', b.dataset.s === s); }); $$('main section').forEach(function (x) { x.classList.toggle('on', x.id === 's-' + s); }); if (s === 'edit') renderEdit(); if (s === 'setup') renderSetup(); if (s === 'batch') { fillTypeSelect($('#bType')); camStat(); } window.scrollTo(0, 0); }
 function fillTypeSelect(sel, withAll) {
   var v = sel.value; sel.innerHTML = '';
@@ -869,6 +920,7 @@ async function start() {
   if (!SETUP || !SETUP.types) SETUP = defaultSetup(PLAN);
   var saved = await dbGet('kv', 'structs');
   STRUCTS = saved && saved.length ? saved : PLAN.structures;
+  SENT = (await dbGet('kv', 'sent')) || [];
   RECS = await dbAll('recs');
   for (var ri = 0; ri < RECS.length; ri++) if (RECS[ri].kept) { var kf = await dbGet('files', RECS[ri].key); if (kf) FILES[RECS[ri].key] = kf instanceof File ? kf : new File([kf], RECS[ri].name, { type: 'image/jpeg' }); }
   fillTypeSelect($('#imType')); fillTypeSelect($('#fltType'), true); fillTypeSelect($('#bType'));
