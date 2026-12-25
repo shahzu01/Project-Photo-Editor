@@ -488,7 +488,7 @@ async function renderPreview(r, maxW) {
 }
 
 /* ---------------- UI: header / nav ---------------- */
-var APPVER = 'v9';
+var APPVER = 'v10';
 function renderHeader() { var p = SETUP.project; $('#projsub').textContent = (p.contract || 'No contract set') + (p.pin ? ' / PIN ' + p.pin : '') + ' - ' + RECS.length + ' photos - app ' + APPVER; }
 function show(s) {
   $$('nav.tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.s === s); });
@@ -527,7 +527,7 @@ function sortGroups(gs) { return gs.sort(function (a, b) { return (b.review - a.
 function todo() {
   var t = curType(); if (!t.match.length) return [];
   var have = {}; stageRecs().forEach(function (r) { if (r.struct) have[r.struct] = 1; });
-  return STRUCTS.filter(function (s) { return t.match.indexOf(s.pre) >= 0 && !have[s.label] && (!LOCF || +s.loc === +LOCF); })
+  return STRUCTS.filter(function (s) { return t.match.indexOf(s.pre) >= 0 && !have[s.label] && !(s.done && s.done[t.id]) && (!LOCF || +s.loc === +LOCF); })
     .sort(function (a, b) { return a.loc - b.loc || staNum(a) - staNum(b); });
 }
 function renderPills() {
@@ -599,6 +599,7 @@ function infoRows(tbl, s, r) {
   add('Structure', s.label); add('Side', sideName(s));
   (s.info || []).forEach(function (x) { add(x[0], x[1]); });
   add('Coordinates', s.lat != null ? s.lat.toFixed(6) + ', ' + s.lon.toFixed(6) : '');
+  if (s.done) Object.keys(s.done).forEach(function (k) { var d = s.done[k], tt = SETUP.types.filter(function (x) { return x.id === k; })[0]; add((tt ? tt.stage || tt.name : k) + ' photos', d.n + ' already taken ' + d.dates.join(', ') + ' (labelled outside the app)'); });
   if (s.field && (s.field.finding || s.field.note)) { add('Field finding', [s.field.finding, s.field.date].filter(Boolean).join(' - ')); add('Field note', s.field.note); add('Field action', s.field.action); }
   if (r && r.lat != null) add('Photo GPS', r.lat.toFixed(6) + ', ' + r.lon.toFixed(6) + ' (' + Math.round(ftDist(r.lat, r.lon, s.lat, s.lon)) + ' ft from plan location)');
 }
