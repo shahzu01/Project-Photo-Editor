@@ -191,10 +191,10 @@ function readMeta(file) {
     };
   });
 }
-function makeThumb(im) {
-  var w = im.naturalWidth, h = im.naturalHeight, s = Math.min(1, 360 / Math.max(w, h));
+function makeThumb(im, cropH) {
+  var w = im.naturalWidth, h = Math.min(im.naturalHeight, cropH || im.naturalHeight), s = Math.min(1, 360 / Math.max(w, h));
   var c = document.createElement('canvas'); c.width = Math.round(w * s); c.height = Math.round(h * s);
-  c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+  c.getContext('2d').drawImage(im, 0, 0, w, h, 0, 0, c.width, c.height);
   return c.toDataURL('image/jpeg', 0.72);
 }
 function getPos() {
@@ -207,7 +207,7 @@ async function addFiles(files, fromCamera) {
   files = Array.prototype.slice.call(files); if (!files.length) return;
   var type = $('#imType').value, pr = $('#imProg'), bar = pr.firstChild; pr.classList.remove('hide');
   var devPos = fromCamera ? await getPos() : null;
-  var added = 0, relinked = 0;
+  var added = 0, relinked = 0, relabeled = 0, dup = 0;
   for (var i = 0; i < files.length; i++) {
     var f = files[i];
     if (fromCamera) { var nm = 'Camera_' + localStamp(new Date()).replace(/[-: ]/g, '').replace(/^(\d{8})/, '$1_') + '.jpg'; f = new File([f], nm, { type: f.type || 'image/jpeg', lastModified: Date.now() }); }
@@ -217,20 +217,35 @@ async function addFiles(files, fromCamera) {
     var ex = RECS.filter(function (r) { return r.key === key; })[0];
     FILES[key] = f;
     if (ex) { relinked++; continue; }
-    var meta = await readMeta(f), thumb = '';
-    try { var im = await loadImage(f); thumb = makeThumb(im); freeImage(im); } catch (e) { thumb = ''; }
+    var meta = await readMeta(f), thumb = '', pay = await readPayload(f);
+    try { var im = await loadImage(f); thumb = makeThumb(im, pay && pay.h); freeImage(im); } catch (e) { thumb = ''; }
     var r = { key: key, name: f.name, size: f.size, type: type, time: meta.time, lat: meta.lat, lon: meta.lon, gpsSrc: meta.lat != null ? 'photo' : 'none',
       make: meta.make, model: meta.model, struct: null, manual: false, cands: [], status: 'ok', finding: null, vals: {}, rot: 0, thumb: thumb, exported: false, added: Date.now() };
     if (r.lat == null && devPos) { r.lat = devPos.lat; r.lon = devPos.lon; r.gpsSrc = 'device'; }
     if (!r.time && fromCamera) r.time = localStamp(new Date());
     var t = typeById(type); r.finding = t.findings.length ? t.findings[0].name : null;
+    if (pay && pay.o) {
+      var same = RECS.filter(function (x) { return (x.oname || x.name) === pay.o.name && x.key !== key; })[0];
+      if (same && FILES[same.key]) { dup++; delete FILES[key]; continue; }
+      if (same) { await dbDel('recs', same.key); await dbDel('files', same.key); RECS = RECS.filter(function (x) { return x !== same; }); }
+    }
+    if (pay) { /* a photo labelled by this app: take the label off and restore everything so it can be edited again */
+      r.cropH = pay.h; r.relabel = true;
+      if (SETUP.types.some(function (x) { return x.id === pay.type; })) r.type = pay.type;
+      t = typeById(r.type);
+      r.finding = t.findings.some(function (x) { return x.name === pay.finding; }) ? pay.finding : r.finding;
+      r.vals = pay.vals || {}; r.oname = pay.o && pay.o.name;
+      if (pay.o) { if (pay.o.time) r.time = pay.o.time; if (pay.o.lat != null) { r.lat = pay.o.lat; r.lon = pay.o.lon; r.gpsSrc = pay.o.gpsSrc || 'photo'; } r.make = pay.o.make || r.make; r.model = pay.o.model || r.model; }
+      relabeled++;
+    }
     matchRec(r);
+    if (pay && pay.struct) { r.struct = pay.struct; r.manual = !!pay.manual || r.struct !== (r.cands[0] && r.cands[0][0]); r.status = 'ok'; }
     if (fromCamera) { r.kept = true; r.saved = false; await dbPut('files', f, key); LASTCAM.push(key); }
     RECS.push(r); await saveRec(r); added++;
   }
   bar.style.width = '100%'; setTimeout(function () { pr.classList.add('hide'); }, 600);
   if (fromCamera && LASTCAM.length) showSaveBar();
-  $('#imStat').textContent = added + ' added' + (relinked ? ', ' + relinked + ' re-linked to their saved labels' : '') + '.';
+  $('#imStat').textContent = added + ' added' + (relabeled ? ' (' + relabeled + ' were labelled by this app - their labels are editable again)' : '') + (relinked ? ', ' + relinked + ' re-linked to their saved labels' : '') + (dup ? ', ' + dup + ' skipped because the original photo is already in the app (edit it there)' : '') + '.';
   renderList();
 }
 
@@ -325,12 +340,12 @@ function layout(r, W) {
     }
   };
 }
-function drawRotated(ctx, im, rot, W, H) {
+function drawRotated(ctx, im, rot, W, H, sw, sh) {
   ctx.save();
   if (rot === 90) { ctx.translate(W, 0); ctx.rotate(Math.PI / 2); }
   else if (rot === 180) { ctx.translate(W, H); ctx.rotate(Math.PI); }
   else if (rot === 270) { ctx.translate(0, H); ctx.rotate(-Math.PI / 2); }
-  ctx.drawImage(im, 0, 0);
+  if (sw && sh) ctx.drawImage(im, 0, 0, sw, sh, 0, 0, sw, sh); else ctx.drawImage(im, 0, 0);
   ctx.restore();
 }
 function outName(r) {
@@ -343,7 +358,7 @@ function outName(r) {
   return n.replace(/[^A-Za-z0-9._-]+/g, '-') + '.jpg';
 }
 function asciiOnly(s) { return String(s).replace(/[^\x20-\x7E]/g, '-'); }
-function exifBytes(r, desc) {
+function exifBytes(r, desc, pl) {
   var z = {}, ex = {}, gps = {};
   z[piexif.ImageIFD.ImageDescription] = asciiOnly(desc).slice(0, 1800);
   z[piexif.ImageIFD.Artist] = asciiOnly((SETUP.project.contract || '') + ' inspection');
@@ -352,7 +367,7 @@ function exifBytes(r, desc) {
   if (r.make) z[piexif.ImageIFD.Make] = asciiOnly(r.make);
   if (r.model) z[piexif.ImageIFD.Model] = asciiOnly(r.model);
   if (r.time) ex[piexif.ExifIFD.DateTimeOriginal] = r.time.replace(/-/g, ':');
-  ex[piexif.ExifIFD.UserComment] = 'ASCII\0\0\0' + asciiOnly(desc).slice(0, 1800);
+  ex[piexif.ExifIFD.UserComment] = 'ASCII\0\0\0' + asciiOnly(desc).slice(0, 1800) + (pl ? ' ' + pl : '');
   if (r.lat != null) {
     var dms = function (v) { v = Math.abs(v); var d = Math.floor(v), m = Math.floor((v - d) * 60), s = Math.round(((v - d) * 60 - m) * 60 * 100); return [[d, 1], [m, 1], [s, 100]]; };
     gps[piexif.GPSIFD.GPSLatitudeRef] = r.lat >= 0 ? 'N' : 'S'; gps[piexif.GPSIFD.GPSLatitude] = dms(r.lat);
@@ -362,49 +377,68 @@ function exifBytes(r, desc) {
   for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i) & 255;
   return u;
 }
+function payloadOf(r, H, W) {
+  var p = { v: 1, w: W, h: H, type: r.type, struct: r.struct, manual: !!r.manual, finding: r.finding, vals: r.vals,
+    o: { name: r.oname || r.name, time: r.time, lat: r.lat, lon: r.lon, gpsSrc: r.gpsSrc, make: r.make, model: r.model } };
+  return 'PPE1:' + btoa(unescape(encodeURIComponent(JSON.stringify(p)))) + ':PPE';
+}
+function seg(marker, bytes) { var a = new Uint8Array(4 + bytes.length); a[0] = 0xFF; a[1] = marker; a[2] = ((bytes.length + 2) >> 8) & 255; a[3] = (bytes.length + 2) & 255; a.set(bytes, 4); return a; }
+function strBytes(str) { var u = new Uint8Array(str.length); for (var i = 0; i < str.length; i++) u[i] = str.charCodeAt(i) & 255; return u; }
+function xmpBytes(pl) { return strBytes('http://ns.adobe.com/xap/1.0/\0<?xpacket begin="" id="W5M0MpCehiHzreSzNTczkc9d"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:ppe="https://shahzu01.github.io/Project-Photo-Editor/ns/" ppe:data="' + pl + '"/></rdf:RDF></x:xmpmeta><?xpacket end="w"?>'); }
+async function addMetadata(blob, ex, pl) {
+  /* put our EXIF and XMP right after SOI and drop any APP1 the encoder wrote */
+  var head = new Uint8Array(await blob.slice(0, 131072).arrayBuffer()), i = 2;
+  while (head[i] === 0xFF && (head[i + 1] === 0xE1)) { i += 2 + ((head[i + 2] << 8) | head[i + 3]); }
+  return new Blob([blob.slice(0, 2), seg(0xE1, ex), seg(0xE1, xmpBytes(pl)), blob.slice(i)], { type: 'image/jpeg' });
+}
+async function readPayload(file) {
+  try {
+    var b = new Uint8Array(await file.slice(0, 262144).arrayBuffer()), s = '';
+    for (var i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192));
+    var m = /PPE1:([A-Za-z0-9+/=]+):PPE/.exec(s); if (!m) return null;
+    return JSON.parse(decodeURIComponent(escape(atob(m[1]))));
+  } catch (e) { return null; }
+}
 function descOf(r, L) { return L.data.strip + ' | ' + L.data.banner + ' | ' + L.data.lines.map(function (x) { return (x[0] ? x[0] + ': ' : '') + x[1]; }).join(' | '); }
 function canvasLimit() { return IOS ? 16000000 : 60000000; }
 async function renderFull(r) {
   var f = FILES[r.key]; if (!f) throw new Error('Photo file not loaded: ' + r.name);
-  var im = await loadImage(f), iw = im.naturalWidth, ih = im.naturalHeight, rot = r.rot || 0;
-  var W = rot % 180 ? ih : iw, H = rot % 180 ? iw : ih, L = layout(r, W), T = H + L.h, ex = exifBytes(r, descOf(r, L)), blob;
+  var im = await loadImage(f), iw = im.naturalWidth, ih = Math.min(im.naturalHeight, r.cropH || im.naturalHeight), rot = r.rot || 0;
+  var W = rot % 180 ? ih : iw, H = rot % 180 ? iw : ih, L = layout(r, W), T = H + L.h, pl = payloadOf(r, H, W), ex = exifBytes(r, descOf(r, L), pl), blob;
   if (W * T <= canvasLimit() && !window.PPE_FORCE_STRIP) {
     var c = document.createElement('canvas'); c.width = W; c.height = T; var ctx = c.getContext('2d');
-    drawRotated(ctx, im, rot, W, H); L.draw(ctx, H);
+    drawRotated(ctx, im, rot, W, H, iw, ih); L.draw(ctx, H);
     var b = await new Promise(function (res) { c.toBlob(res, 'image/jpeg', 1.0); });
     c.width = 1; c.height = 1;
-    var buf = new Uint8Array(await b.arrayBuffer()), app1 = new Uint8Array(4 + ex.length);
-    app1[0] = 0xFF; app1[1] = 0xE1; app1[2] = ((ex.length + 2) >> 8) & 255; app1[3] = (ex.length + 2) & 255; app1.set(ex, 4);
-    var i = 2; /* drop any APP1 the browser wrote */
-    while (buf[i] === 0xFF && (buf[i + 1] === 0xE1)) { i += 2 + ((buf[i + 2] << 8) | buf[i + 3]); }
-    blob = new Blob([buf.subarray(0, 2), app1, buf.subarray(i)], { type: 'image/jpeg' });
+    blob = await addMetadata(b, ex, pl);
   } else {
-    var enc = new window.StripJPEG(100), B = 256; enc.begin(W, T, ex);
+    var enc = new window.StripJPEG(100), B = 256; enc.begin(W, T, null);
     var bc = document.createElement('canvas'); bc.width = W; bc.height = B; var bx = bc.getContext('2d');
     for (var y = 0; y < T; y += B) {
       var rows = Math.min(B, T - y);
       bx.setTransform(1, 0, 0, 1, 0, 0); bx.fillStyle = '#fff'; bx.fillRect(0, 0, W, B);
       bx.setTransform(1, 0, 0, 1, 0, -y);
-      if (y < H) drawRotated(bx, im, rot, W, H);
+      if (y < H) drawRotated(bx, im, rot, W, H, iw, ih);
       if (y + rows > H) L.draw(bx, H);
       enc.addBand(bx.getImageData(0, 0, W, rows).data, rows);
       await new Promise(function (res) { setTimeout(res, 0); });
     }
-    bc.width = 1; bc.height = 1; blob = enc.finish();
+    bc.width = 1; bc.height = 1; blob = await addMetadata(enc.finish(), ex, pl);
   }
   freeImage(im);
   return { blob: blob, W: W, H: T };
 }
 async function renderPreview(r, maxW) {
   var f = FILES[r.key], im = null, iw, ih;
-  if (f) { im = await loadImage(f); iw = im.naturalWidth; ih = im.naturalHeight; }
-  else if (r.thumb) { im = await imgFromBlob(await (await fetch(r.thumb)).blob()); iw = im.naturalWidth; ih = im.naturalHeight; }
+  var thumbOnly = false;
+  if (f) { im = await loadImage(f); iw = im.naturalWidth; ih = Math.min(im.naturalHeight, r.cropH || im.naturalHeight); }
+  else if (r.thumb) { im = await imgFromBlob(await (await fetch(r.thumb)).blob()); iw = im.naturalWidth; ih = im.naturalHeight; thumbOnly = true; }
   else { iw = 4032; ih = 3024; }
   var rot = r.rot || 0, W0 = rot % 180 ? ih : iw, H0 = rot % 180 ? iw : ih, s = Math.min(1, maxW / W0);
   var W = Math.round(W0 * s), H = Math.round(H0 * s), L = layout(r, W);
   var c = document.createElement('canvas'); c.width = W; c.height = H + L.h; var ctx = c.getContext('2d');
   ctx.fillStyle = '#333'; ctx.fillRect(0, 0, W, H);
-  if (im) { ctx.save(); ctx.scale(s, s); drawRotated(ctx, im, rot, W0, H0); ctx.restore(); freeImage(im); }
+  if (im) { ctx.save(); ctx.scale(s, s); drawRotated(ctx, im, rot, W0, H0, iw, ih); ctx.restore(); freeImage(im); }
   L.draw(ctx, H);
   return c;
 }
