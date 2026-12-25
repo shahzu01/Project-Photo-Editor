@@ -30,7 +30,7 @@ function defaultSetup(plan) {
   var plan2 = { key: 'plan', label: 'Plan', type: 'plan', plan: 'summary' };
   var precon = function () { return [{ key: 'precon', label: 'Precon finding', type: 'plan', plan: 'field' }]; };
   return {
-    v: 2,
+    v: 3,
     project: { contract: plan.contract || '', pin: plan.pin || '' },
     locs: [
       { n: 1, name: 'NY 111 Wheeler Rd', LT: 'SB - West side', RT: 'NB - East side' },
@@ -50,33 +50,11 @@ function defaultSetup(plan) {
       T('drain_post', 'Drainage', 'Post-construction', 'POST-CONSTRUCTION INSPECTION', 'Drainage-Post-Construction', ['DS'],
         [F('Work complete', 'COMPLETE', C.green), F('Needs correction', 'CORRECTION', C.red), F('Not done yet', 'NOT-DONE', C.grey), F('Check', 'CHECK', C.orange)],
         [{ key: 'work', label: 'Work done', type: 'text', quick: true }].concat(precon()).concat([plan2, { key: 'notes', label: 'Notes', type: 'text' }])),
-      T('ramp_pre', 'Ramps', 'Precon', 'RAMP - PRECON', 'Ramp-Precon', ['R'],
-        [F('Existing condition', 'EXISTING', C.blue), F('Issue noted', 'ISSUE', C.red), F('Check', 'CHECK', C.grey)],
-        [{ key: 'spec', label: 'Ramp type (spec)', type: 'plan', plan: 'ramptype' }, { key: 'cond', label: 'Existing condition', type: 'text', quick: true }, plan2, { key: 'notes', label: 'Notes', type: 'text' }]),
-      T('ramp_during', 'Ramps', 'During construction', 'RAMP - DURING CONSTRUCTION', 'Ramp-During-Construction', ['R'],
-        [F('In progress', 'IN-PROGRESS', C.blue), F('Issue', 'ISSUE', C.red), F('Formwork check', 'FORMS', C.orange), F('Check', 'CHECK', C.grey)],
-        [{ key: 'spec', label: 'Ramp type (spec)', type: 'plan', plan: 'ramptype' }, { key: 'stage', label: 'Work stage', type: 'list', options: ['Removal', 'Subbase', 'Forms', 'Pour', 'Detectable warning', 'Restoration'] },
-         { key: 'cond', label: 'Field note', type: 'text', quick: true }, plan2, { key: 'notes', label: 'Notes', type: 'text' }]),
-      T('ramp_done', 'Ramps', 'Completed', 'RAMP - COMPLETED', 'Ramp-Completed', ['R'],
-        [F('Meets spec', 'MEETS-SPEC', C.green), F('Type changed (approved)', 'TYPE-CHANGE', C.purple), F('Needs correction', 'CORRECTION', C.red), F('Check', 'CHECK', C.grey)],
-        [{ key: 'spec', label: 'Ramp type (spec)', type: 'plan', plan: 'ramptype' }, { key: 'ftype', label: 'Ramp type (field)', type: 'list', options: RAMP_TYPES.slice() },
-         { key: 'reason', label: 'Reason for change', type: 'text' }, { key: 'appr', label: 'Approved by', type: 'text' }, { key: 'adate', label: 'Approval date', type: 'date' },
-         { key: 'cond', label: 'Field note', type: 'text', quick: true }, plan2, { key: 'notes', label: 'Notes', type: 'text' }]),
-      T('ramp_final', 'Ramps', 'Final inspection', 'RAMP - FINAL INSPECTION', 'Ramp-Final-Inspection', ['R'],
-        [F('Accepted', 'ACCEPTED', C.green), F('Punch list', 'PUNCH-LIST', C.orange), F('Rejected', 'REJECTED', C.red)],
-        [{ key: 'spec', label: 'Ramp type (spec)', type: 'plan', plan: 'ramptype' }, { key: 'ftype', label: 'Ramp type (built)', type: 'list', options: RAMP_TYPES.slice() },
-         { key: 'punch', label: 'Punch list items', type: 'text', quick: true }, { key: 'insp', label: 'Inspected by', type: 'text' }, plan2, { key: 'notes', label: 'Notes', type: 'text' }]),
-      T('util_pre', 'MH / UH', 'Precon', 'UTILITY - PRECON', 'Utility-Precon', ['MH', 'UH'],
+      T('util_pre', 'Manholes', 'Precon', 'MANHOLE - PRECON', 'Manhole-Precon', ['MH'],
         [F('No change', 'NO-CHANGE', C.green), F('Needs adjustment', 'ADJUST', C.red), F('Damaged', 'DAMAGED', C.orange), F('Check', 'CHECK', C.grey)],
         [{ key: 'finding', label: 'Field finding', type: 'text', quick: true }, plan2, { key: 'notes', label: 'Notes', type: 'text' }]),
-      T('util_post', 'MH / UH', 'Post-construction', 'UTILITY - POST-CONSTRUCTION', 'Utility-Post-Construction', ['MH', 'UH'],
+      T('util_post', 'Manholes', 'Post-construction', 'MANHOLE - POST-CONSTRUCTION', 'Manhole-Post-Construction', ['MH'],
         [F('Adjusted to grade', 'ADJUSTED', C.green), F('Needs correction', 'CORRECTION', C.red), F('Not done yet', 'NOT-DONE', C.grey)],
-        [{ key: 'work', label: 'Work done', type: 'text', quick: true }, plan2, { key: 'notes', label: 'Notes', type: 'text' }]),
-      T('sign_pre', 'Signs & signals', 'Precon', 'SIGNS / SIGNALS - PRECON', 'Signs-Signals-Precon', ['SIGN', 'SIG'],
-        [F('Existing condition', 'EXISTING', C.blue), F('Damaged', 'DAMAGED', C.orange), F('Check', 'CHECK', C.grey)],
-        [{ key: 'finding', label: 'Field finding', type: 'text', quick: true }, plan2, { key: 'notes', label: 'Notes', type: 'text' }]),
-      T('sign_post', 'Signs & signals', 'Post-construction', 'SIGNS / SIGNALS - POST-CONSTRUCTION', 'Signs-Signals-Post-Construction', ['SIGN', 'SIG'],
-        [F('Installed', 'INSTALLED', C.green), F('Needs correction', 'CORRECTION', C.red), F('Not done yet', 'NOT-DONE', C.grey)],
         [{ key: 'work', label: 'Work done', type: 'text', quick: true }, plan2, { key: 'notes', label: 'Notes', type: 'text' }]),
       T('gen', 'General', 'Field photo', 'FIELD PHOTO', 'Field-Photo', [],
         [F('Info', 'INFO', C.blue), F('Issue', 'ISSUE', C.red)],
@@ -84,7 +62,7 @@ function defaultSetup(plan) {
     ]
   };
 }
-var OLDTYPE = { drain: 'drain_pre', ramp: 'ramp_done', util: 'util_pre', gen: 'gen' };
+var OLDTYPE = { drain: 'drain_pre', ramp: 'gen', util: 'util_pre', gen: 'gen' };
 /* ---------------- storage ---------------- */
 var DB = null;
 function dbOpen() {
@@ -510,7 +488,7 @@ async function renderPreview(r, maxW) {
 }
 
 /* ---------------- UI: header / nav ---------------- */
-var APPVER = 'v8';
+var APPVER = 'v9';
 function renderHeader() { var p = SETUP.project; $('#projsub').textContent = (p.contract || 'No contract set') + (p.pin ? ' / PIN ' + p.pin : '') + ' - ' + RECS.length + ' photos - app ' + APPVER; }
 function show(s) {
   $$('nav.tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.s === s); });
@@ -989,7 +967,7 @@ function exportXls() {
 /* ---------------- setup editor ---------------- */
 var SETTYPE = null;
 var PLANSRC = [['summary', 'Plan summary'], ['note', 'Plan note'], ['sheets', 'Plan sheets'], ['ramptype', 'Ramp type (spec)'], ['description', 'Description'], ['field', 'Field finding (all)'], ['fieldnote', 'Field note'], ['action', 'Field action']];
-var KINDS = [['DS', 'Drainage (DS)'], ['R', 'Ramps (R)'], ['MH', 'Manholes (MH)'], ['UH', 'Utility holes / valves (UH)'], ['SIGN', 'Signs'], ['SIG', 'Signals']];
+var KINDS = [['DS', 'Drainage (DS)'], ['MH', 'Manholes (MH)']];
 function renderSetup() {
   var tl = $('#tList'); tl.innerHTML = '';
   if (!SETTYPE || !SETUP.types.some(function (t) { return t.id === SETTYPE; })) SETTYPE = SETUP.types[0] && SETUP.types[0].id;
@@ -1087,14 +1065,14 @@ async function start() {
   try { SETUP = JSON.parse(localStorage.getItem('ppe_setup')); } catch (e) { SETUP = null; }
   if (!SETUP || !SETUP.types) SETUP = defaultSetup(PLAN);
   var migrated = false;
-  if (!SETUP.v || SETUP.v < 2) { var d2 = defaultSetup(PLAN); d2.project = SETUP.project || d2.project; d2.locs = SETUP.locs || d2.locs; SETUP = d2; migrated = true; saveSetup(); }
+  if (!SETUP.v || SETUP.v < 3) { var d2 = defaultSetup(PLAN); d2.project = SETUP.project || d2.project; d2.locs = SETUP.locs || d2.locs; SETUP = d2; migrated = true; saveSetup(); }
   var saved = await dbGet('kv', 'structs');
   STRUCTS = saved && saved.length ? saved : PLAN.structures;
   SENT = (await dbGet('kv', 'sent')) || [];
   RECS = await dbAll('recs');
   for (var ri = 0; ri < RECS.length; ri++) {
     var rr = RECS[ri];
-    if (!SETUP.types.some(function (t) { return t.id === rr.type; })) { rr.type = OLDTYPE[rr.type] || SETUP.types[0].id; var tt = typeById(rr.type); if (!tt.findings.some(function (f) { return f.name === rr.finding; })) rr.finding = tt.findings[0].name; matchRec(rr); await saveRec(rr); }
+    if (!SETUP.types.some(function (t) { return t.id === rr.type; })) { rr.type = OLDTYPE[rr.type] || (/^(ramp|sign)/.test(rr.type) ? 'gen' : SETUP.types[0].id); if (rr.type === 'gen') { rr.struct = null; rr.manual = false; } var tt = typeById(rr.type); if (!tt.findings.some(function (f) { return f.name === rr.finding; })) rr.finding = tt.findings[0].name; matchRec(rr); await saveRec(rr); }
     if (rr.kept) { var kf = await dbGet('files', rr.key); if (kf) FILES[rr.key] = kf instanceof File ? kf : new File([kf], rr.name, { type: 'image/jpeg' }); }
   }
   try { CURTYPE = localStorage.getItem('ppe_cur'); } catch (e) {}
