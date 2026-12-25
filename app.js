@@ -100,6 +100,7 @@ function dbDel(store, key) { return new Promise(function (res) { var t = DB.tran
 function dbGet(store, key) { return new Promise(function (res) { var q = DB.transaction(store).objectStore(store).get(key); q.onsuccess = function () { res(q.result); }; q.onerror = function () { res(undefined); }; }); }
 function dbClear(store) { return new Promise(function (res) { var t = DB.transaction(store, 'readwrite'); t.objectStore(store).clear(); t.oncomplete = res; }); }
 
+var LASTCAM = [];
 var PLAN = null, SETUP = null, STRUCTS = [], RECS = [], FILES = {}, CUR = null, SEL = {};
 function saveSetup() { localStorage.setItem('ppe_setup', JSON.stringify(SETUP)); renderHeader(); }
 function saveRec(r) { var c = Object.assign({}, r); return dbPut('recs', c); }
@@ -224,10 +225,11 @@ async function addFiles(files, fromCamera) {
     if (!r.time && fromCamera) r.time = localStamp(new Date());
     var t = typeById(type); r.finding = t.findings.length ? t.findings[0].name : null;
     matchRec(r);
-    if (fromCamera) { r.kept = true; await dbPut('files', f, key); }
+    if (fromCamera) { r.kept = true; r.saved = false; await dbPut('files', f, key); LASTCAM.push(key); }
     RECS.push(r); await saveRec(r); added++;
   }
   bar.style.width = '100%'; setTimeout(function () { pr.classList.add('hide'); }, 600);
+  if (fromCamera && LASTCAM.length) showSaveBar();
   $('#imStat').textContent = added + ' added' + (relinked ? ', ' + relinked + ' re-linked to their saved labels' : '') + '.';
   renderList();
 }
@@ -409,7 +411,7 @@ async function renderPreview(r, maxW) {
 
 /* ---------------- UI: header / nav ---------------- */
 function renderHeader() { var p = SETUP.project; $('#projsub').textContent = (p.contract || 'No contract set') + (p.pin ? ' / PIN ' + p.pin : '') + ' - ' + RECS.length + ' photos'; }
-function show(s) { $$('nav button').forEach(function (b) { b.classList.toggle('on', b.dataset.s === s); }); $$('main section').forEach(function (x) { x.classList.toggle('on', x.id === 's-' + s); }); if (s === 'edit') renderEdit(); if (s === 'setup') renderSetup(); if (s === 'batch') fillTypeSelect($('#bType')); window.scrollTo(0, 0); }
+function show(s) { $$('nav button').forEach(function (b) { b.classList.toggle('on', b.dataset.s === s); }); $$('main section').forEach(function (x) { x.classList.toggle('on', x.id === 's-' + s); }); if (s === 'edit') renderEdit(); if (s === 'setup') renderSetup(); if (s === 'batch') { fillTypeSelect($('#bType')); camStat(); } window.scrollTo(0, 0); }
 function fillTypeSelect(sel, withAll) {
   var v = sel.value; sel.innerHTML = '';
   if (withAll) sel.appendChild(el('option', { value: '', text: 'All types' }));
@@ -441,7 +443,7 @@ function renderList() {
       el('div', { class: 't' }, [el('b', { text: (r.struct || (typeById(r.type).match.length ? '?' : typeById(r.type).name)) + (g.m > 1 ? '  ' + g.n + '/' + g.m : '') }), el('br'),
         el('span', { class: 'chip', style: 'background:' + f.color, text: f.name || '-' }), ' ',
         el('span', { class: 'st-' + r.status, text: (r.status === 'nomatch' && !typeById(r.type).match.length) ? '' : STLAB[r.status] }), el('br'),
-        el('span', { class: 'mut', text: fmtTime(r.time) + (FILES[r.key] ? (r.kept ? ' - taken in app' : '') : ' - re-add photo') })])]);
+        el('span', { class: 'mut', text: fmtTime(r.time) + (FILES[r.key] ? (r.kept ? (r.saved ? ' - taken in app, saved to phone' : ' - taken in app, not saved to phone') : '') : ' - re-add photo') })])]);
     var open = function () { CUR = r.key; show('edit'); };
     card.addEventListener('click', open); card.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
     box.appendChild(card);
@@ -496,6 +498,24 @@ function renderEdit() {
   refreshPreview();
 }
 function stepEdit(d) { var V = visibleRecs(), i = V.map(function (r) { return r.key; }).indexOf(CUR); if (i < 0) return; i = Math.max(0, Math.min(V.length - 1, i + d)); CUR = V[i].key; renderEdit(); }
+
+/* ---------------- save camera photos to the phone ---------------- */
+function showSaveBar() {
+  var n = LASTCAM.length; $('#saveTxt').textContent = (n > 1 ? n + ' photos' : 'Photo') + ' taken. Save a copy to your phone (Photos or Files)?';
+  $('#saveBar').classList.remove('hide');
+}
+async function shareFiles(list) {
+  /* list: records; must be called straight from a tap */
+  var files = list.map(function (r) { return FILES[r.key]; }).filter(Boolean);
+  if (!files.length) return false;
+  if (navigator.canShare && navigator.canShare({ files: files })) {
+    try { await navigator.share({ files: files }); } catch (e) { if (e && e.name === 'AbortError') return false; throw e; }
+  } else { files.forEach(function (f) { downloadBlob(f, f.name); }); }
+  for (var i = 0; i < list.length; i++) { list[i].saved = true; await saveRec(list[i]); }
+  return true;
+}
+function unsavedCam() { return RECS.filter(function (r) { return r.kept && !r.saved && FILES[r.key]; }).sort(function (a, b) { return (a.time || '').localeCompare(b.time || ''); }); }
+function camStat() { var n = unsavedCam().length; $('#camStat').textContent = n ? n + ' photo' + (n > 1 ? 's' : '') + ' taken in the app not saved to the phone yet' : 'All photos taken in the app are saved to the phone.'; }
 
 /* ---------------- Excel helpers ---------------- */
 function sheetRows(file) {
@@ -807,7 +827,7 @@ async function start() {
   $('#rotR').addEventListener('click', function () { var r = curRec(); r.rot = ((r.rot || 0) + 90) % 360; saveRec(r); refreshPreview(); });
   $('#bDel').addEventListener('click', async function () {
     var r = curRec(); if (!r) return;
-    if (!confirm('Remove this photo and its label from the app?' + (r.kept ? ' This photo was taken in the app - save the original first if you still need it.' : ' Your original photo file is not touched.'))) return;
+    if (!confirm('Remove this photo and its label from the app?' + (r.kept && !r.saved ? ' This photo was taken in the app and is NOT saved to your phone - it will be gone.' : ' Your original photo file is not touched.'))) return;
     var V = visibleRecs(), i = V.indexOf(r); await dbDel('recs', r.key); await dbDel('files', r.key); delete FILES[r.key];
     RECS = RECS.filter(function (x) { return x !== r; }); var nx = visibleRecs()[Math.min(i, visibleRecs().length - 1)]; CUR = nx ? nx.key : null; renderEdit(); renderHeader();
   });
@@ -828,6 +848,16 @@ async function start() {
   $('#cfgIn').addEventListener('change', async function (e) { var f = e.target.files[0]; e.target.value = ''; if (!f) return; try { var s = JSON.parse(await f.text()); if (!s.types) throw 0; SETUP = s; saveSetup(); fillTypeSelect($('#imType')); renderSetup(); toast('Setup loaded.'); } catch (er) { toast('That is not a setup file from this app.'); } });
   $('#cfgReset').addEventListener('click', function () { if (!confirm('Reset all inspection types, findings and fields to the defaults? Photos keep their labels.')) return; SETUP = defaultSetup(PLAN); saveSetup(); renderSetup(); });
   $('#wipe').addEventListener('click', async function () { if (!confirm('Remove ALL photos and labels from this app? Your original photo files are not touched. This cannot be undone.')) return; await dbClear('recs'); await dbClear('files'); RECS = []; FILES = {}; renderList(); toast('All photos removed from the app.'); });
+  $('#saveNow').addEventListener('click', function () {
+    var list = RECS.filter(function (r) { return LASTCAM.indexOf(r.key) >= 0; });
+    shareFiles(list).then(function (ok) { if (ok) { LASTCAM = []; $('#saveBar').classList.add('hide'); toast('Saved.'); renderList(); } }).catch(function (e) { toast('Could not save: ' + e.message, 4000); });
+  });
+  $('#saveLater').addEventListener('click', function () { LASTCAM = []; $('#saveBar').classList.add('hide'); });
+  $('#exCam').addEventListener('click', function () {
+    var list = unsavedCam(); if (!list.length) { camStat(); return toast('Nothing to save.'); }
+    var grp = list.slice(0, 10);
+    shareFiles(grp).then(function (ok) { camStat(); renderList(); if (ok) toast(grp.length + ' saved' + (list.length > grp.length ? ' - tap again for the next ' + Math.min(10, list.length - grp.length) : '') + '.', 4000); }).catch(function (e) { toast('Could not save: ' + e.message, 4000); });
+  });
   renderList();
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
 }

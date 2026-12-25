@@ -88,6 +88,10 @@ label.f{display:block;font-size:12px;color:var(--mut);margin:8px 0 3px}
     <div class="prog hide" id="imProg"><div></div></div>
     <p class="mut" style="margin:8px 0 0">Photos stay on this device. On iPhone, <b>Add photos</b> opens a menu: pick <b>Choose Files</b> (photos saved in Files, or AirDropped) to keep the location; <b>Photo Library</b> can remove it. <b>Take photo</b> opens the camera and tags the photo with the phone's location. Photos with no location are flagged so you can pick the structure.</p>
   </div>
+  <div class="card hide" id="saveBar" style="border-color:#1f5fd6;background:#eef4ff">
+    <div class="row"><span class="grow" id="saveTxt">Photo taken. Save a copy to your phone?</span>
+      <button class="pri" id="saveNow">Save to phone</button><button id="saveLater">Not now</button></div>
+  </div>
   <div class="card">
     <div class="row">
       <select id="flt"><option value="all">All photos</option><option value="review">Needs review</option><option value="nofile">Photo file not loaded</option></select>
@@ -151,6 +155,10 @@ label.f{display:block;font-size:12px;color:var(--mut);margin:8px 0 3px}
       <button class="pri" id="exZip">Export full-resolution JPGs</button>
       <button id="exPdf">Photo report PDF</button>
       <button id="exXls">Photo list Excel</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button id="exCam">Save camera photos to phone</button>
+      <span class="mut" id="camStat"></span>
     </div>
     <div class="prog hide" id="exProg"><div></div></div>
     <p class="mut" id="exStat">Labelled photos keep the full camera resolution and the phone's date, time and GPS.</p>
