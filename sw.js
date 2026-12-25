@@ -1,4 +1,4 @@
-var C = 'ppe-v7';
+var C = 'ppe-v8';
 var FILES = ['./', 'index.html', 'app.js', 'plan.json', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
   'vendor/exifr.js', 'vendor/piexif.js', 'vendor/xlsx.full.min.js', 'vendor/jszip.min.js', 'vendor/jspdf.umd.min.js', 'vendor/stripjpeg.js', 'vendor/heic2any.min.js'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(C).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); })); });

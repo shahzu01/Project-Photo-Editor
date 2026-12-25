@@ -7,11 +7,13 @@ Works in Safari on iPhone / iPad (iOS 15+) and in Safari, Chrome or Edge on a Ma
 On iPhone: open the link in Safari, tap Share > Add to Home Screen. After the first visit it works with no signal.
 
 ## What it does
-- **Labels by location and time.** Reads each photo's GPS and time (iPhone HEIC or JPG) and matches it to the nearest structure in the contract plan list (DS, ramps, MH / UH, signs, signals). If two structures are close, or the photo has no GPS, it asks you to pick. Several photos of one structure are numbered 1 of n automatically. Photos with no structure (general photos) get the station and offset worked out from GPS.
-- **Edit.** Rotate, change the structure, pick the finding (colour banner), type the field notes. Changes go to all photos of that structure unless you tick "this photo only".
-- **Batch update.** Download the Excel template (one row per photo), fill it in and load it back, or load any other Excel and pick which column is the structure number and which columns go to which label field. PDFs made by this app can be loaded back. You always see a preview before anything changes.
-- **Export.** Full-resolution labelled JPGs (zip), keeping the phone's date, time and GPS; a photo report PDF; an Excel photo list.
-- **Setup (all editable).** Inspection types, banner text, findings and colours, label fields (text, pick list, date, from plans), locations and side-of-road names, the structure list (load your own Excel for another contract), and a setup file to copy between devices.
+- **Field screens.** Pick the inspection (Drainage, Ramps, MH / UH, Signs & signals, General) and the stage once; it stays until you change it. Tap the camera: the photo is matched by GPS to the nearest structure and a panel opens with the structure, its station / offset and plan work, big finding buttons and a note. Home lists photos by structure, with "To check", "Not saved" and "Still to photograph" lists.
+- **Stages.** Drainage: Precon, Post-construction. Ramps: Precon, During construction, Completed, Final inspection. MH / UH and Signs & signals: Precon, Post-construction. Each stage has its own banner, findings and file names.
+- **Pre-filled structures.** All 1,806 structures from the D265818 plans (DS, ramps, MH, UH / valves, signs, signals) with coordinates, station / offset, side, plan work, pay items, sheets and plan notes, plus the drainage field findings from the Loc 1 / Loc 2 field sheets, the change log and the 12/23 photos (and the new DS 2-38A).
+- **Full edit (desk).** Rotate, change structure or stage, all label fields, structure information, save to phone.
+- **Batch update (Setup).** Excel template or any Excel / app PDF, with a preview before changes.
+- **Share.** Save labelled photos to the iPhone, zip, PDF report, Excel list, camera originals. Full resolution, phone date / time / GPS kept. Saved photos can be added back and edited again.
+- **Setup (all editable).** Inspections, stages, banners, findings and colours, label fields, locations, the structure list, setup file.
 
 ## Tips
 - On iPhone, add photos through the **Files** app (or AirDrop them to a computer). The Photos picker can strip the location.

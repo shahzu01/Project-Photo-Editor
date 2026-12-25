@@ -13,35 +13,55 @@
 <style>
 :root{--navy:#1F3864;--bg:#f4f5f7;--card:#fff;--line:#d9dce1;--mut:#5f6673;--acc:#1f5fd6;--red:#c62828}
 *{box-sizing:border-box}
-body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;background:var(--bg);color:#1b1f24;font-size:15px}
-header{background:var(--navy);color:#fff;padding:10px 14px calc(8px);position:sticky;top:0;z-index:5}
-header h1{font-size:17px;margin:0 0 6px;font-weight:600}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;background:var(--bg);color:#1b1f24;font-size:15px;padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+header{background:var(--navy);color:#fff;padding:calc(8px + env(safe-area-inset-top)) 14px 8px;position:sticky;top:0;z-index:5}
+header h1{font-size:16px;margin:0;font-weight:600}
 header .sub{font-size:12px;opacity:.8}
-nav{display:flex;gap:4px;margin-top:8px;overflow-x:auto}
-nav button{background:transparent;color:#cfd8ea;border:0;padding:7px 12px;border-radius:8px;font-size:14px;white-space:nowrap}
-nav button.on{background:#fff;color:var(--navy);font-weight:600}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#fff;border-top:1px solid var(--line);display:flex;padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+nav.tabs button{flex:1;border:0;background:none;color:var(--mut);font-size:11px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:8px}
+nav.tabs button .ic{font-size:20px;line-height:1}
+nav.tabs button.on{color:var(--navy);font-weight:600;background:#eef2f9}
 main{padding:12px;max-width:1100px;margin:0 auto}
 section{display:none}section.on{display:block}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.grow{flex:1;min-width:140px}
+.grow{flex:1;min-width:120px}
 button,.btn{font:inherit;font-size:14px;padding:8px 12px;border-radius:8px;border:1px solid #b8bec8;background:#fff;color:#1b1f24;cursor:pointer}
 button.pri{background:var(--navy);color:#fff;border-color:var(--navy)}
 button.danger{color:var(--red);border-color:#e3b3b3}
 button.sm{padding:4px 8px;font-size:13px}
-input,select,textarea{font:inherit;font-size:15px;padding:7px 9px;border:1px solid #b8bec8;border-radius:8px;background:#fff;max-width:100%}
+button.big{padding:12px 14px;font-size:16px}
+input,select,textarea{font:inherit;font-size:16px;padding:7px 9px;border:1px solid #b8bec8;border-radius:8px;background:#fff;max-width:100%}
 textarea{width:100%;min-height:54px}
 label.f{display:block;font-size:12px;color:var(--mut);margin:8px 0 3px}
 .mut{color:var(--mut);font-size:13px}
-.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
-.ph{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;cursor:pointer;position:relative}
-.ph .im{height:110px;background:#e6e8ec;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.ph .im img{max-width:100%;max-height:100%}
-.ph .t{padding:6px 8px;font-size:12px;line-height:1.35}
-.ph .t b{font-size:13px}
-.ph .sel{position:absolute;top:6px;left:6px;width:20px;height:20px}
-.chip{display:inline-block;padding:1px 7px;border-radius:10px;font-size:11px;font-weight:600;color:#fff}
-.st-ok{color:#2e7d32}.st-review{color:#b26a00}.st-nogps,.st-nomatch{color:var(--red)}
+.pills{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch}
+.pills button{white-space:nowrap;border-radius:18px;padding:6px 12px;font-size:14px}
+.pills button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.pills.small button{font-size:13px;padding:4px 10px}
+.pills.small button.on{background:#e6eefc;color:var(--acc);border-color:var(--acc)}
+.slist .it{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px;cursor:pointer;position:relative}
+.slist .it .hd{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.slist .it .hd b{font-size:16px}
+.slist .it .sub{font-size:12px;color:var(--mut);margin-top:2px}
+.slist .it .strip{display:flex;gap:4px;margin-top:6px;overflow:hidden}
+.slist .it .strip img{height:54px;width:72px;object-fit:cover;border-radius:6px;background:#e6e8ec}
+.slist .it .sel{width:22px;height:22px;margin-right:6px}
+.chip{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:600;color:#fff;white-space:nowrap}
+.warn{color:#b26a00}.bad{color:var(--red)}.good{color:#2e7d32}
+.fab{position:fixed;right:18px;bottom:calc(78px + env(safe-area-inset-bottom));width:64px;height:64px;border-radius:50%;background:var(--navy);color:#fff;border:0;font-size:28px;z-index:6;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.sheet{position:fixed;inset:0;z-index:8;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+.sheet .pane{background:#fff;width:100%;max-width:640px;max-height:94vh;overflow:auto;border-radius:16px 16px 0 0;padding:12px 14px calc(14px + env(safe-area-inset-bottom))}
+.sheet .grab{width:40px;height:5px;border-radius:3px;background:#ccd;margin:0 auto 8px}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fgrid button{color:#fff;border:0;padding:12px 6px;font-size:15px;font-weight:600}
+.fgrid button.on{outline:3px solid #111;outline-offset:2px}
+.info{width:100%;border-collapse:collapse;font-size:13px}
+.info td{border-bottom:1px solid #eceef1;padding:4px 2px;vertical-align:top}
+.info td:first-child{color:var(--mut);width:38%}
+.thumbs{display:flex;gap:6px;overflow-x:auto}
+.thumbs img{height:72px;border-radius:6px;border:3px solid transparent}
+.thumbs img.on{border-color:var(--acc)}
 .fchips{display:flex;flex-wrap:wrap;gap:6px}
 .fchips button{border-width:2px}
 #prev{width:100%;max-height:62vh;object-fit:contain;background:#222;border-radius:8px;display:block}
@@ -52,7 +72,11 @@ label.f{display:block;font-size:12px;color:var(--mut);margin:8px 0 3px}
 @media(max-width:760px){.edit-grid{grid-template-columns:1fr}}
 .types{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .types button.on{background:#e6eefc;border-color:var(--acc);color:var(--acc)}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#222;color:#fff;padding:9px 14px;border-radius:8px;font-size:14px;display:none;z-index:9;max-width:90vw}
+.share button.opt{display:block;width:100%;text-align:left;margin-bottom:8px;padding:12px}
+.share button.opt b{display:block;font-size:16px}
+.share button.opt span{font-size:13px;color:var(--mut)}
+.share button.opt.pri span{color:#dbe4f3}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#222;color:#fff;padding:9px 14px;border-radius:8px;font-size:14px;display:none;z-index:9;max-width:90vw}
 .prog{height:6px;background:#e3e6ea;border-radius:3px;overflow:hidden;margin-top:8px}.prog div{height:100%;background:var(--acc);width:0}
 .diff{max-height:300px;overflow:auto;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:6px}
 .hide{display:none!important}
@@ -64,49 +88,34 @@ label.f{display:block;font-size:12px;color:var(--mut);margin:8px 0 3px}
 <header>
   <h1>Project Photo Editor</h1>
   <div class="sub" id="projsub"></div>
-  <nav>
-    <button data-s="photos" class="on">Photos</button>
-    <button data-s="edit">Edit</button>
-    <button data-s="batch">Batch &amp; export</button>
-    <button data-s="setup">Setup</button>
-  </nav>
 </header>
 <main>
 
-<!-- PHOTOS -->
-<section id="s-photos" class="on">
-  <div class="card">
-    <div class="row">
-      <div class="grow"><label class="f" for="imType">Inspection type for new photos</label><select id="imType" style="width:100%"></select></div>
-    </div>
-    <div class="row" style="margin-top:10px">
-      <button class="pri" id="bAdd">Add photos</button>
-      <button id="bCam">Take photo</button>
-      <input id="fileIn" type="file" multiple class="vh" tabindex="-1" aria-hidden="true">
-      <span class="mut" id="imStat"></span>
-    </div>
-    <div class="prog hide" id="imProg"><div></div></div>
-    <p class="mut" style="margin:8px 0 0">Photos stay on this device. On iPhone, <b>Add photos</b> opens a menu: pick <b>Choose Files</b> (photos saved in Files, or AirDropped) to keep the location; <b>Photo Library</b> can remove it. <b>Take photo</b> opens the camera and tags the photo with the phone's location. Photos with no location are flagged so you can pick the structure.</p>
-  </div>
-  <div class="card hide" id="saveBar" style="border-color:#1f5fd6;background:#eef4ff">
+<!-- HOME -->
+<section id="s-home" class="on">
+  <div class="pills" id="grpPills" role="group" aria-label="Inspection group"></div>
+  <div class="pills small" id="stgPills" role="group" aria-label="Stage" style="margin-top:8px"></div>
+  <div class="card hide" id="saveBar" style="border-color:#1f5fd6;background:#eef4ff;margin-top:10px">
     <div class="row"><span class="grow" id="saveTxt">Photo taken. Save a copy to your phone?</span>
       <button class="pri" id="saveNow">Save to phone</button><button id="saveLater">Not now</button></div>
   </div>
-  <div class="card">
-    <div class="row">
-      <select id="flt"><option value="all">All photos</option><option value="review">Needs review</option><option value="nofile">Photo file not loaded</option></select>
-      <select id="fltType"></select>
-      <span class="mut grow" id="cnt"></span>
-      <button class="sm" id="selAll">Select all</button>
-      <button class="sm danger" id="delSel">Remove selected</button>
-    </div>
+  <div class="row" style="margin:10px 0 6px">
+    <select id="locFlt" aria-label="Location"></select>
+    <button id="bAdd">Add photos</button>
+    <span class="grow"></span>
+    <button class="sm" id="selMode">Select</button>
   </div>
-  <div class="list" id="plist"></div>
+  <div class="pills small" id="fltPills" role="group" aria-label="Show"></div>
+  <div class="row hide" id="selBar" style="margin-top:8px"><span class="mut grow" id="selCnt"></span><button class="sm danger" id="delSel">Remove selected</button></div>
+  <p class="mut" id="imStat" style="margin:8px 0 0"></p>
+  <div class="prog hide" id="imProg"><div></div></div>
+  <div class="slist" id="slist" style="margin-top:8px"></div>
+  <input id="fileIn" type="file" multiple class="vh" tabindex="-1" aria-hidden="true">
 </section>
 
-<!-- EDIT -->
+<!-- EDIT (desk) -->
 <section id="s-edit">
-  <div id="noEdit" class="card mut">Pick a photo on the Photos screen.</div>
+  <div id="noEdit" class="card mut">Pick a structure or photo on the Home screen, then tap Full edit.</div>
   <div id="editWrap" class="edit-grid hide">
     <div>
       <img id="prev" alt="Labelled photo preview">
@@ -120,9 +129,10 @@ label.f{display:block;font-size:12px;color:var(--mut);margin:8px 0 3px}
         <button id="bDel" class="danger">Remove photo</button>
         <span class="mut grow" id="eInfo"></span>
       </div>
+      <div class="card" style="margin-top:10px"><b>Structure information</b><table class="info" id="eInfoTbl"></table></div>
     </div>
     <div class="card">
-      <label class="f" for="eType">Inspection type</label><select id="eType" style="width:100%"></select>
+      <label class="f" for="eType">Inspection and stage</label><select id="eType" style="width:100%"></select>
       <label class="f" for="eStruct">Structure (nearest first)</label>
       <div class="row"><select id="eStruct" class="grow"></select><input id="eSearch" placeholder="Search e.g. 2-77" style="width:130px"></div>
       <div class="mut" id="eLoc" style="margin-top:4px"></div>
@@ -133,46 +143,45 @@ label.f{display:block;font-size:12px;color:var(--mut);margin:8px 0 3px}
   </div>
 </section>
 
-<!-- BATCH -->
-<section id="s-batch">
+<!-- SHARE -->
+<section id="s-share" class="share">
   <div class="card">
-    <h3 style="margin:0 0 6px;font-size:16px">Update many photos from Excel or PDF</h3>
-    <div class="row">
-      <select id="bType"></select>
-      <button id="dlTpl">Get Excel template</button>
-      <label class="btn">Load Excel / PDF<input id="batchIn" type="file" accept=".xlsx,.xls,.csv,.pdf" class="hide"></label>
-    </div>
-    <p class="mut">The template has one row per photo. Fill in or change any column, then load it back. Any other Excel file works too: you'll be asked which column is the structure number and which columns go to which label field (all photos of that structure are updated). PDFs made by this app can be loaded back.</p>
-    <div id="mapBox" class="hide"></div>
-    <div id="diffBox" class="hide"></div>
+    <label class="f" for="exWhich">What to share</label>
+    <select id="exWhich" style="width:100%">
+      <option value="new">Not saved or exported yet</option>
+      <option value="stage">This stage (on the Home screen)</option>
+      <option value="all">All photos</option>
+      <option value="sel">Selected on the Home screen</option>
+    </select>
+    <p class="mut" id="exCount" style="margin:6px 0 0"></p>
   </div>
-  <div class="card">
-    <h3 style="margin:0 0 6px;font-size:16px">Export</h3>
-    <div class="row">
-      <select id="exWhich"><option value="all">All photos</option><option value="new">Not exported yet</option><option value="sel">Selected photos</option></select>
-      <label class="mut" for="exChunk">Photos per zip</label><input id="exChunk" type="number" min="1" max="500" style="width:80px">
-    </div>
-    <div class="row" style="margin-top:8px">
-      <button class="pri" id="exZip">Export full-resolution JPGs</button>
-      <button id="exPhone">Save labelled photos to phone</button>
-      <button id="exPdf">Photo report PDF</button>
-      <button id="exXls">Photo list Excel</button>
-    </div>
-    <div class="row" style="margin-top:8px">
-      <button id="exCam">Save camera photos to phone</button>
-      <span class="mut" id="camStat"></span>
-    </div>
-    <div class="prog hide" id="exProg"><div></div></div>
-    <p class="mut" id="exStat">Labelled photos keep the full camera resolution and the phone's date, time and GPS. "Save labelled photos to phone" works in groups of 10: the app prepares them, then you tap Save and choose Save Images (Photos) or Save to Files.</p>
-  </div>
+  <button class="opt pri" id="exPhone"><b>Save to iPhone</b><span>Labelled, full size, to Photos or Files. 10 at a time: first tap prepares, second tap saves.</span></button>
+  <button class="opt" id="exZip"><b>Zip of labelled photos</b><span>For email, OneDrive or a computer. Folders by location and stage.</span></button>
+  <button class="opt" id="exPdf"><b>Photo report (PDF)</b><span>Two photos per page. It can be loaded back to update labels.</span></button>
+  <button class="opt" id="exXls"><b>Photo list (Excel)</b><span>One row per photo with structure, location, finding and notes.</span></button>
+  <button class="opt" id="exCam"><b>Save camera originals to iPhone</b><span id="camStat">Unlabelled photos taken in the app.</span></button>
+  <div class="row"><label class="mut" for="exChunk">Photos per zip</label><input id="exChunk" type="number" min="1" max="500" style="width:80px"></div>
+  <div class="prog hide" id="exProg"><div></div></div>
+  <p class="mut" id="exStat">Labelled photos keep the full camera resolution and the phone's date, time and GPS.</p>
 </section>
 
 <!-- SETUP -->
 <section id="s-setup">
   <div class="card">
-    <h3 style="margin:0 0 6px;font-size:16px">Inspection types</h3>
+    <h3 style="margin:0 0 6px;font-size:16px">Inspections and stages</h3>
     <div class="types" id="tList"></div>
     <div id="tEdit"></div>
+  </div>
+  <div class="card">
+    <h3 style="margin:0 0 6px;font-size:16px">Bulk update from Excel or PDF</h3>
+    <div class="row">
+      <select id="bType"></select>
+      <button id="dlTpl">Get Excel template</button>
+      <label class="btn">Load Excel / PDF<input id="batchIn" type="file" accept=".xlsx,.xls,.csv,.pdf" class="hide"></label>
+    </div>
+    <p class="mut">The template has one row per photo. Fill it in and load it back. Any other Excel works too: you pick which column is the structure number and which columns go to which label field. PDFs made by this app can be loaded back. You see a preview before anything changes.</p>
+    <div id="mapBox" class="hide"></div>
+    <div id="diffBox" class="hide"></div>
   </div>
   <div class="card">
     <h3 style="margin:0 0 6px;font-size:16px">Project</h3>
@@ -205,6 +214,38 @@ label.f{display:block;font-size:12px;color:var(--mut);margin:8px 0 3px}
   </div>
 </section>
 </main>
+
+<button class="fab" id="bCam" aria-label="Take photo">&#128247;</button>
+
+<div class="sheet hide" id="qs" role="dialog" aria-modal="true" aria-label="Label photo">
+  <div class="pane">
+    <div class="grab"></div>
+    <div class="thumbs" id="qThumbs"></div>
+    <div class="row" style="margin-top:8px">
+      <div class="grow"><b id="qLabel" style="font-size:20px"></b><div class="mut" id="qSub"></div></div>
+      <button class="sm" id="qRot" aria-label="Rotate photo">Rotate &#8635;</button>
+    </div>
+    <div class="row" style="margin-top:6px"><select id="qStruct" class="grow" aria-label="Structure"></select><input id="qSearch" placeholder="Search" style="width:110px" aria-label="Search structures"></div>
+    <details style="margin-top:6px"><summary class="mut">Structure details</summary><table class="info" id="qInfo"></table></details>
+    <div class="fgrid" id="qFind" style="margin-top:10px"></div>
+    <label class="f" for="qNote" id="qNoteLab">Note</label><textarea id="qNote" placeholder="Type or use the keyboard microphone"></textarea>
+    <details id="qMore"><summary class="mut">More fields</summary><div id="qFields"></div></details>
+    <div class="row" style="margin-top:12px">
+      <button id="qAnother">Another photo</button>
+      <button id="qSave">Save to phone</button>
+      <button id="qEdit">Full edit</button>
+      <span class="grow"></span>
+      <button class="pri big" id="qDone">Done</button>
+    </div>
+  </div>
+</div>
+
+<nav class="tabs" aria-label="Screens">
+  <button data-s="home" class="on"><span class="ic">&#9776;</span>Home</button>
+  <button data-s="edit"><span class="ic">&#9998;</span>Edit</button>
+  <button data-s="share"><span class="ic">&#8679;</span>Share</button>
+  <button data-s="setup"><span class="ic">&#9881;</span>Setup</button>
+</nav>
 <div id="toast"></div>
 
 <script src="vendor/exifr.js"></script>

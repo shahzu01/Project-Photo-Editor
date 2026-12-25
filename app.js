@@ -21,9 +21,16 @@ var IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 
 
 /* ---------------- default setup ---------------- */
 var RAMP_TYPES = ['1', '1A', '1B', '1C', '1D', '1E', '1F', '2', '2A', '3', '3A', '3B', '4', '5', '5A', '5B', '6', '7', '7A', '8', '8A', '9', '9A', '9B', '9C', '10', '10A', '10B', '11', '11A', '11B', '12', '12A', '12B', '13', '13A'];
+var C = { green: '#2E7D32', red: '#C62828', orange: '#E07B00', blue: '#1F5FD6', purple: '#6A1B9A', grey: '#5A5A5A' };
+function F(name, code, color) { return { name: name, code: code, color: color }; }
+function T(id, group, stage, banner, tag, match, findings, fields, prefill) {
+  return { id: id, group: group, stage: stage, name: group + ' - ' + stage, banner: banner, tag: tag, match: match, findings: findings, fields: fields, prefill: !!prefill };
+}
 function defaultSetup(plan) {
+  var plan2 = { key: 'plan', label: 'Plan', type: 'plan', plan: 'summary' };
+  var precon = function () { return [{ key: 'precon', label: 'Precon finding', type: 'plan', plan: 'field' }]; };
   return {
-    v: 1,
+    v: 2,
     project: { contract: plan.contract || '', pin: plan.pin || '' },
     locs: [
       { n: 1, name: 'NY 111 Wheeler Rd', LT: 'SB - West side', RT: 'NB - East side' },
@@ -34,56 +41,50 @@ function defaultSetup(plan) {
       { n: 6, name: 'NY 27A SSR (W Islip Rd-Deforest)', LT: 'LT', RT: 'RT' }
     ],
     types: [
-      { id: 'drain', name: 'Drainage precon', banner: 'PRECON INSPECTION', tag: 'Drainage-Precon', match: ['D'],
-        findings: [
-          { name: 'No change', code: 'NO-CHANGE', color: '#2E7D32' },
-          { name: 'Field change', code: 'FIELD-CHANGE', color: '#C62828' },
-          { name: 'Gap - new frame/grate', code: 'GAP', color: '#E07B00' },
-          { name: 'Clogged', code: 'CLOGGED', color: '#1F5FD6' },
-          { name: 'New structure', code: 'NEW-STRUCTURE', color: '#6A1B9A' },
-          { name: 'Check', code: 'CHECK', color: '#5A5A5A' }],
-        fields: [
-          { key: 'detail', label: 'Banner detail', type: 'text', inBanner: true },
-          { key: 'mark', label: 'Field mark', type: 'list', options: ['C', 'FG', 'R', 'G', 'GAP'] },
-          { key: 'finding', label: 'Field finding', type: 'text' },
-          { key: 'plan', label: 'Plan', type: 'plan', plan: 'summary' },
-          { key: 'notes', label: 'Notes', type: 'text' }] },
-      { id: 'ramp', name: 'Ramp inspection', banner: 'RAMP INSPECTION', tag: 'Ramp-Inspection', match: ['R'],
-        findings: [
-          { name: 'Meets spec', code: 'MEETS-SPEC', color: '#2E7D32' },
-          { name: 'Type changed (approved)', code: 'TYPE-CHANGE', color: '#6A1B9A' },
-          { name: 'Needs correction', code: 'CORRECTION', color: '#C62828' },
-          { name: 'Not built yet', code: 'NOT-BUILT', color: '#5A5A5A' },
-          { name: 'Existing to remain', code: 'EXISTING', color: '#1F5FD6' }],
-        fields: [
-          { key: 'spec', label: 'Ramp type (spec)', type: 'plan', plan: 'ramptype' },
-          { key: 'ftype', label: 'Ramp type (field)', type: 'list', options: RAMP_TYPES.slice() },
-          { key: 'reason', label: 'Reason for change', type: 'text' },
-          { key: 'appr', label: 'Approved by', type: 'text' },
-          { key: 'adate', label: 'Approval date', type: 'date' },
-          { key: 'plan', label: 'Plan', type: 'plan', plan: 'summary' },
-          { key: 'notes', label: 'Notes', type: 'text' }] },
-      { id: 'util', name: 'MH / UH inspection', banner: 'UTILITY INSPECTION', tag: 'Utility-Inspection', match: ['U'],
-        findings: [
-          { name: 'No change', code: 'NO-CHANGE', color: '#2E7D32' },
-          { name: 'Needs adjustment', code: 'ADJUST', color: '#C62828' },
-          { name: 'Damaged', code: 'DAMAGED', color: '#E07B00' },
-          { name: 'Check', code: 'CHECK', color: '#5A5A5A' }],
-        fields: [
-          { key: 'finding', label: 'Field finding', type: 'text' },
-          { key: 'plan', label: 'Plan', type: 'plan', plan: 'summary' },
-          { key: 'notes', label: 'Notes', type: 'text' }] },
-      { id: 'gen', name: 'General photo', banner: 'FIELD PHOTO', tag: 'Field-Photo', match: [],
-        findings: [
-          { name: 'Info', code: 'INFO', color: '#1F5FD6' },
-          { name: 'Issue', code: 'ISSUE', color: '#C62828' }],
-        fields: [
-          { key: 'subject', label: 'Subject', type: 'text', inBanner: true },
-          { key: 'notes', label: 'Notes', type: 'text' }] }
+      T('drain_pre', 'Drainage', 'Precon', 'PRECON INSPECTION', 'Drainage-Precon', ['DS'],
+        [F('No change', 'NO-CHANGE', C.green), F('Field change', 'FIELD-CHANGE', C.red), F('Gap - new frame/grate', 'GAP', C.orange), F('Clogged', 'CLOGGED', C.blue), F('New structure', 'NEW-STRUCTURE', C.purple), F('Check', 'CHECK', C.grey)],
+        [{ key: 'detail', label: 'Banner detail', type: 'plan', plan: 'action', inBanner: true },
+         { key: 'mark', label: 'Field mark', type: 'list', options: ['C', 'FG', 'R', 'G', 'GAP'] },
+         { key: 'finding', label: 'Field finding', type: 'plan', plan: 'fieldnote', quick: true }, plan2,
+         { key: 'notes', label: 'Notes', type: 'text' }], true),
+      T('drain_post', 'Drainage', 'Post-construction', 'POST-CONSTRUCTION INSPECTION', 'Drainage-Post-Construction', ['DS'],
+        [F('Work complete', 'COMPLETE', C.green), F('Needs correction', 'CORRECTION', C.red), F('Not done yet', 'NOT-DONE', C.grey), F('Check', 'CHECK', C.orange)],
+        [{ key: 'work', label: 'Work done', type: 'text', quick: true }].concat(precon()).concat([plan2, { key: 'notes', label: 'Notes', type: 'text' }])),
+      T('ramp_pre', 'Ramps', 'Precon', 'RAMP - PRECON', 'Ramp-Precon', ['R'],
+        [F('Existing condition', 'EXISTING', C.blue), F('Issue noted', 'ISSUE', C.red), F('Check', 'CHECK', C.grey)],
+        [{ key: 'spec', label: 'Ramp type (spec)', type: 'plan', plan: 'ramptype' }, { key: 'cond', label: 'Existing condition', type: 'text', quick: true }, plan2, { key: 'notes', label: 'Notes', type: 'text' }]),
+      T('ramp_during', 'Ramps', 'During construction', 'RAMP - DURING CONSTRUCTION', 'Ramp-During-Construction', ['R'],
+        [F('In progress', 'IN-PROGRESS', C.blue), F('Issue', 'ISSUE', C.red), F('Formwork check', 'FORMS', C.orange), F('Check', 'CHECK', C.grey)],
+        [{ key: 'spec', label: 'Ramp type (spec)', type: 'plan', plan: 'ramptype' }, { key: 'stage', label: 'Work stage', type: 'list', options: ['Removal', 'Subbase', 'Forms', 'Pour', 'Detectable warning', 'Restoration'] },
+         { key: 'cond', label: 'Field note', type: 'text', quick: true }, plan2, { key: 'notes', label: 'Notes', type: 'text' }]),
+      T('ramp_done', 'Ramps', 'Completed', 'RAMP - COMPLETED', 'Ramp-Completed', ['R'],
+        [F('Meets spec', 'MEETS-SPEC', C.green), F('Type changed (approved)', 'TYPE-CHANGE', C.purple), F('Needs correction', 'CORRECTION', C.red), F('Check', 'CHECK', C.grey)],
+        [{ key: 'spec', label: 'Ramp type (spec)', type: 'plan', plan: 'ramptype' }, { key: 'ftype', label: 'Ramp type (field)', type: 'list', options: RAMP_TYPES.slice() },
+         { key: 'reason', label: 'Reason for change', type: 'text' }, { key: 'appr', label: 'Approved by', type: 'text' }, { key: 'adate', label: 'Approval date', type: 'date' },
+         { key: 'cond', label: 'Field note', type: 'text', quick: true }, plan2, { key: 'notes', label: 'Notes', type: 'text' }]),
+      T('ramp_final', 'Ramps', 'Final inspection', 'RAMP - FINAL INSPECTION', 'Ramp-Final-Inspection', ['R'],
+        [F('Accepted', 'ACCEPTED', C.green), F('Punch list', 'PUNCH-LIST', C.orange), F('Rejected', 'REJECTED', C.red)],
+        [{ key: 'spec', label: 'Ramp type (spec)', type: 'plan', plan: 'ramptype' }, { key: 'ftype', label: 'Ramp type (built)', type: 'list', options: RAMP_TYPES.slice() },
+         { key: 'punch', label: 'Punch list items', type: 'text', quick: true }, { key: 'insp', label: 'Inspected by', type: 'text' }, plan2, { key: 'notes', label: 'Notes', type: 'text' }]),
+      T('util_pre', 'MH / UH', 'Precon', 'UTILITY - PRECON', 'Utility-Precon', ['MH', 'UH'],
+        [F('No change', 'NO-CHANGE', C.green), F('Needs adjustment', 'ADJUST', C.red), F('Damaged', 'DAMAGED', C.orange), F('Check', 'CHECK', C.grey)],
+        [{ key: 'finding', label: 'Field finding', type: 'text', quick: true }, plan2, { key: 'notes', label: 'Notes', type: 'text' }]),
+      T('util_post', 'MH / UH', 'Post-construction', 'UTILITY - POST-CONSTRUCTION', 'Utility-Post-Construction', ['MH', 'UH'],
+        [F('Adjusted to grade', 'ADJUSTED', C.green), F('Needs correction', 'CORRECTION', C.red), F('Not done yet', 'NOT-DONE', C.grey)],
+        [{ key: 'work', label: 'Work done', type: 'text', quick: true }, plan2, { key: 'notes', label: 'Notes', type: 'text' }]),
+      T('sign_pre', 'Signs & signals', 'Precon', 'SIGNS / SIGNALS - PRECON', 'Signs-Signals-Precon', ['SIGN', 'SIG'],
+        [F('Existing condition', 'EXISTING', C.blue), F('Damaged', 'DAMAGED', C.orange), F('Check', 'CHECK', C.grey)],
+        [{ key: 'finding', label: 'Field finding', type: 'text', quick: true }, plan2, { key: 'notes', label: 'Notes', type: 'text' }]),
+      T('sign_post', 'Signs & signals', 'Post-construction', 'SIGNS / SIGNALS - POST-CONSTRUCTION', 'Signs-Signals-Post-Construction', ['SIGN', 'SIG'],
+        [F('Installed', 'INSTALLED', C.green), F('Needs correction', 'CORRECTION', C.red), F('Not done yet', 'NOT-DONE', C.grey)],
+        [{ key: 'work', label: 'Work done', type: 'text', quick: true }, plan2, { key: 'notes', label: 'Notes', type: 'text' }]),
+      T('gen', 'General', 'Field photo', 'FIELD PHOTO', 'Field-Photo', [],
+        [F('Info', 'INFO', C.blue), F('Issue', 'ISSUE', C.red)],
+        [{ key: 'subject', label: 'Subject', type: 'text', inBanner: true }, { key: 'notes', label: 'Notes', type: 'text', quick: true }])
     ]
   };
 }
-
+var OLDTYPE = { drain: 'drain_pre', ramp: 'ramp_done', util: 'util_pre', gen: 'gen' };
 /* ---------------- storage ---------------- */
 var DB = null;
 function dbOpen() {
@@ -131,7 +132,7 @@ function staOff(lat, lon) {
 function candidates(lat, lon, kinds) {
   if (lat == null || !kinds || !kinds.length) return [];
   var out = [];
-  STRUCTS.forEach(function (s) { if (kinds.indexOf(s.k) >= 0 && s.lat != null) { var d = ftDist(lat, lon, s.lat, s.lon); if (d < 400) out.push({ s: s, d: d }); } });
+  STRUCTS.forEach(function (s) { if (kinds.indexOf(s.pre) >= 0 && s.lat != null) { var d = ftDist(lat, lon, s.lat, s.lon); if (d < 400) out.push({ s: s, d: d }); } });
   out.sort(function (a, b) { return a.d - b.d; });
   return out;
 }
@@ -141,7 +142,7 @@ function findStruct(text, kinds) {
   if (!text) return null; var t = String(text).toUpperCase().replace(/\s+/g, '');
   for (var i = 0; i < STRUCTS.length; i++) if (STRUCTS[i].label.toUpperCase().replace(/\s+/g, '') === t) return STRUCTS[i];
   var n = normId(text);
-  var hits = STRUCTS.filter(function (s) { return (!kinds || !kinds.length || kinds.indexOf(s.k) >= 0) && normId(s.id) === n; });
+  var hits = STRUCTS.filter(function (s) { return (!kinds || !kinds.length || kinds.indexOf(s.pre) >= 0) && normId(s.id) === n; });
   return hits.length === 1 ? hits[0] : null;
 }
 function matchRec(r) {
@@ -154,7 +155,15 @@ function matchRec(r) {
   if (!c.length || c[0].d > 150) { r.struct = null; r.status = 'nomatch'; return; }
   r.struct = c[0].s.label;
   r.status = (c.length > 1 && c[1].d - c[0].d < 12) ? 'review' : 'ok';
+  prefill(r);
 }
+/* use the structure's latest field finding as the starting finding (until the user picks one) */
+function prefill(r) {
+  var t = typeById(r.type), s = structByLabel(r.struct);
+  if (r.findSet || !t.prefill || !s || !s.field || !s.field.finding) return;
+  if (t.findings.some(function (f) { return f.name === s.field.finding; })) r.finding = s.field.finding;
+}
+function infoVal(s, label) { var x = (s.info || []).filter(function (i) { return i[0] === label; })[0]; return x ? x[1] : ''; }
 
 /* ---------------- photo reading ---------------- */
 function imagesOnly(fl) { return Array.prototype.filter.call(fl, function (f) { return /^image\//.test(f.type) || /\.(heic|heif|jpe?g|png|tiff?|webp)$/i.test(f.name); }); }
@@ -205,7 +214,7 @@ function getPos() {
 }
 async function addFiles(files, fromCamera) {
   files = Array.prototype.slice.call(files); if (!files.length) return;
-  var type = $('#imType').value, pr = $('#imProg'), bar = pr.firstChild; pr.classList.remove('hide');
+  var type = CURTYPE, pr = $('#imProg'), bar = pr.firstChild; pr.classList.remove('hide');
   var devPos = fromCamera ? await getPos() : null;
   var added = 0, relinked = 0, relabeled = 0, dup = 0;
   for (var i = 0; i < files.length; i++) {
@@ -253,14 +262,16 @@ async function addFiles(files, fromCamera) {
     }
     if (!pay && bandOnly) { r.cropH = bandOnly; r.relabel = true; relabeled++; }
     matchRec(r);
+    if (!pay && PRESET && fromCamera) { r.struct = PRESET; r.manual = true; r.status = 'ok'; prefill(r); }
     if (pay && pay.struct) { r.struct = pay.struct; r.manual = !!pay.manual || r.struct !== (r.cands[0] && r.cands[0][0]); r.status = 'ok'; }
     if (fromCamera) { r.kept = true; r.saved = false; await dbPut('files', f, key); LASTCAM.push(key); }
     RECS.push(r); await saveRec(r); added++;
   }
   bar.style.width = '100%'; setTimeout(function () { pr.classList.add('hide'); }, 600);
-  if (fromCamera && LASTCAM.length) showSaveBar();
+  if (fromCamera && LASTCAM.length) { showSaveBar(); var lk = LASTCAM[LASTCAM.length - 1]; setTimeout(function () { openSheet(lk); }, 50); }
+  PRESET = null;
   $('#imStat').textContent = added + ' added' + (relabeled ? ' (' + relabeled + ' were labelled by this app - their labels are editable again)' : '') + (relinked ? ', ' + relinked + ' re-linked to their saved labels' : '') + (dup ? ', ' + dup + ' skipped because the original photo is already in the app (edit it there)' : '') + '.';
-  renderList();
+  renderHome();
 }
 
 /* ---------------- labels ---------------- */
@@ -285,6 +296,9 @@ function planValue(s, src) {
   if (src === 'sheets') return [s.tsh ? 'Table ' + s.tsh : '', s.psh ? 'plan sheet ' + String(s.psh).split(' (')[0] : ''].filter(Boolean).join(', ');
   if (src === 'ramptype') return s.k === 'R' ? 'Type ' + (s.type || '?') + (s.rt || s.lf ? ' (right ' + (s.rt || '-') + ', left ' + (s.lf || '-') + ')' : '') : (s.type || '');
   if (src === 'description') return s.desc || s.name || s.work || '';
+  if (src === 'field') { var f0 = s.field; return f0 && (f0.finding || f0.note) ? [f0.date, f0.finding, f0.note, f0.action].filter(Boolean).join(' - ') : ''; }
+  if (src === 'fieldnote') return s.field && s.field.note && s.field.note !== 'Not inspected yet' ? (s.field.date ? 'Field log (' + s.field.date + '): ' : '') + s.field.note : '';
+  if (src === 'action') return s.field && s.field.action ? s.field.action : '';
   var cap = function (x) { x = String(x || '').toLowerCase(); return x.charAt(0).toUpperCase() + x.slice(1); };
   var sh = (s.tsh ? 'Table ' + s.tsh : '') + (s.psh ? ', plan sheet ' + String(s.psh).split(' (')[0] : '');
   if (s.k === 'D') {
@@ -293,6 +307,8 @@ function planValue(s, src) {
   }
   if (s.k === 'R') return 'Type ' + (s.type || '?') + ', ' + (s.cor ? s.cor + ' corner, ' : '') + cap(s.fac) + ' - ' + cap(s.cat) + (sh ? ' - ' + sh : '') + (s.note ? ' - Plan note: ' + cap(s.note) : '');
   if (s.k === 'S') return (s.name || '') + ' - ' + (s.work || '') + (s.tsh ? ' - ' + s.tsh : '');
+  if (s.pre === 'SIGN') return ['Sign', infoVal(s, 'MUTCD number') ? 'MUTCD ' + infoVal(s, 'MUTCD number') : '', infoVal(s, 'Notes'), s.tsh ? 'Table ' + s.tsh : ''].filter(Boolean).join(' - ');
+  if (s.pre === 'MH' || s.pre === 'UH') return [cap(s.kind), infoVal(s, 'Owner / by') ? 'by ' + infoVal(s, 'Owner / by') : '', s.tsh ? 'Table ' + s.tsh : ''].filter(Boolean).join(' - ');
   return (s.desc || s.name || s.work || '').replace(/\s*\|\s*/g, '; ').slice(0, 220);
 }
 function fieldText(r, f) {
@@ -494,48 +510,206 @@ async function renderPreview(r, maxW) {
 }
 
 /* ---------------- UI: header / nav ---------------- */
-var APPVER = 'v7';
+var APPVER = 'v8';
 function renderHeader() { var p = SETUP.project; $('#projsub').textContent = (p.contract || 'No contract set') + (p.pin ? ' / PIN ' + p.pin : '') + ' - ' + RECS.length + ' photos - app ' + APPVER; }
-function show(s) { $$('nav button').forEach(function (b) { b.classList.toggle('on', b.dataset.s === s); }); $$('main section').forEach(function (x) { x.classList.toggle('on', x.id === 's-' + s); }); if (s === 'edit') renderEdit(); if (s === 'setup') renderSetup(); if (s === 'batch') { fillTypeSelect($('#bType')); camStat(); } window.scrollTo(0, 0); }
+function show(s) {
+  $$('nav.tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.s === s); });
+  $$('main section').forEach(function (x) { x.classList.toggle('on', x.id === 's-' + s); });
+  $('#bCam').classList.toggle('hide', s !== 'home');
+  if (s === 'home') renderHome(); if (s === 'edit') renderEdit(); if (s === 'setup') { renderSetup(); fillTypeSelect($('#bType')); } if (s === 'share') { camStat(); shareCount(); }
+  window.scrollTo(0, 0);
+}
 function fillTypeSelect(sel, withAll) {
   var v = sel.value; sel.innerHTML = '';
   if (withAll) sel.appendChild(el('option', { value: '', text: 'All types' }));
   SETUP.types.forEach(function (t) { sel.appendChild(el('option', { value: t.id, text: t.name })); });
   if (v && Array.prototype.some.call(sel.options, function (o) { return o.value === v; })) sel.value = v;
 }
+function groupsList() { var g = []; SETUP.types.forEach(function (t) { var n = t.group || t.name; if (g.indexOf(n) < 0) g.push(n); }); return g; }
+function curType() { return typeById(CURTYPE); }
+function setCurType(id) { CURTYPE = id; try { localStorage.setItem('ppe_cur', id); } catch (e) {} }
 
-/* ---------------- UI: photo list ---------------- */
+/* ---------------- UI: home (by structure) ---------------- */
 var STLAB = { ok: 'Matched', review: 'Check structure', nogps: 'No GPS - pick structure', nomatch: 'No structure nearby' };
-function visibleRecs() {
-  var f = $('#flt').value, ty = $('#fltType').value;
-  return RECS.filter(function (r) {
-    if (ty && r.type !== ty) return false;
-    if (f === 'review') return r.status !== 'ok' && !(r.status === 'nomatch' && !typeById(r.type).match.length);
-    if (f === 'nofile') return !FILES[r.key];
-    return true;
-  }).sort(function (a, b) { return a.type.localeCompare(b.type) || (a.time || '').localeCompare(b.time || '') || a.name.localeCompare(b.name); });
+var CURTYPE = null, FLT = 'all', LOCF = '', SELMODE = false, PRESET = null;
+function needsReview(r) { var t = typeById(r.type); return t.match.length && r.status !== 'ok'; }
+function stageRecs() { var t = curType(); return RECS.filter(function (r) { return r.type === t.id; }); }
+function groupsOf(recs) {
+  var m = {}, out = [];
+  recs.forEach(function (r) { var k = r.struct || ('?' + r.key); if (!m[k]) { m[k] = { key: k, struct: r.struct, recs: [] }; out.push(m[k]); } m[k].recs.push(r); });
+  out.forEach(function (g) {
+    g.recs.sort(function (a, b) { return (a.time || '').localeCompare(b.time || '') || a.name.localeCompare(b.name); });
+    g.s = structByLabel(g.struct); g.loc = g.s ? g.s.loc : (recLoc(g.recs[0]).loc || 0);
+    g.review = g.recs.some(needsReview); g.unsaved = g.recs.some(function (r) { return !r.labSaved && !r.exported; });
+  });
+  return out;
 }
-function renderList() {
-  renderHeader();
-  var box = $('#plist'); box.innerHTML = '';
-  var V = visibleRecs(), need = RECS.filter(function (r) { return r.status !== 'ok'; }).length, nof = RECS.filter(function (r) { return !FILES[r.key]; }).length;
-  $('#cnt').textContent = V.length + ' shown' + (need ? ' - ' + need + ' need review' : '') + (nof ? ' - ' + nof + ' need the photo file re-added' : '');
-  V.forEach(function (r) {
-    var f = findingOf(r), g = groupInfo(r), cb = el('input', { type: 'checkbox', class: 'sel', 'aria-label': 'Select ' + r.name });
-    cb.checked = !!SEL[r.key]; cb.addEventListener('click', function (e) { e.stopPropagation(); SEL[r.key] = cb.checked; });
-    var img = r.thumb ? el('img', { src: r.thumb, alt: '', style: 'transform:rotate(' + (r.rot || 0) + 'deg)' }) : el('span', { class: 'mut', text: 'no preview' });
-    var card = el('div', { class: 'ph', tabindex: '0', role: 'button', 'aria-label': 'Edit ' + (r.struct || r.name) }, [cb, el('div', { class: 'im' }, [img]),
-      el('div', { class: 't' }, [el('b', { text: (r.struct || (typeById(r.type).match.length ? '?' : typeById(r.type).name)) + (g.m > 1 ? '  ' + g.n + '/' + g.m : '') }), el('br'),
-        el('span', { class: 'chip', style: 'background:' + f.color, text: f.name || '-' }), ' ',
-        el('span', { class: 'st-' + r.status, text: (r.status === 'nomatch' && !typeById(r.type).match.length) ? '' : STLAB[r.status] }), el('br'),
-        el('span', { class: 'mut', text: fmtTime(r.time) + (FILES[r.key] ? (r.kept ? (r.saved ? ' - taken in app, saved to phone' : ' - taken in app, not saved to phone') : '') : ' - re-add photo') })])]);
-    var open = function () { CUR = r.key; show('edit'); };
-    card.addEventListener('click', open); card.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
-    box.appendChild(card);
+function staNum(s) { var m = /(\d+)\s*\+\s*(\d+(\.\d+)?)/.exec(String(s && s.sta || '')); return m ? +m[1] * 100 + +m[2] : 1e9; }
+function sortGroups(gs) { return gs.sort(function (a, b) { return (b.review - a.review) || (a.loc - b.loc) || (staNum(a.s) - staNum(b.s)) || String(a.struct || '').localeCompare(String(b.struct || '')); }); }
+function todo() {
+  var t = curType(); if (!t.match.length) return [];
+  var have = {}; stageRecs().forEach(function (r) { if (r.struct) have[r.struct] = 1; });
+  return STRUCTS.filter(function (s) { return t.match.indexOf(s.pre) >= 0 && !have[s.label] && (!LOCF || +s.loc === +LOCF); })
+    .sort(function (a, b) { return a.loc - b.loc || staNum(a) - staNum(b); });
+}
+function renderPills() {
+  var t = curType(), gp = $('#grpPills'), sp = $('#stgPills'); gp.innerHTML = ''; sp.innerHTML = '';
+  groupsList().forEach(function (g) {
+    gp.appendChild(el('button', { class: (t.group || t.name) === g ? 'on' : '', 'aria-pressed': (t.group || t.name) === g ? 'true' : 'false', text: g, on: { click: function () {
+      var first = SETUP.types.filter(function (x) { return (x.group || x.name) === g; })[0]; setCurType(first.id); FLT = 'all'; renderHome(); } } }));
+  });
+  SETUP.types.filter(function (x) { return (x.group || x.name) === (t.group || t.name); }).forEach(function (x) {
+    var n = RECS.filter(function (r) { return r.type === x.id; }).length;
+    sp.appendChild(el('button', { class: x.id === t.id ? 'on' : '', 'aria-pressed': x.id === t.id ? 'true' : 'false', text: (x.stage || x.name) + (n ? ' (' + n + ')' : ''), on: { click: function () { setCurType(x.id); renderHome(); } } }));
+  });
+}
+function renderHome() {
+  renderHeader(); renderPills();
+  var t = curType(), all = groupsOf(stageRecs()).filter(function (g) { return !LOCF || +g.loc === +LOCF; });
+  var nRev = all.filter(function (g) { return g.review; }).length, nUns = all.filter(function (g) { return g.unsaved; }).length, td = todo();
+  var fp = $('#fltPills'); fp.innerHTML = '';
+  [['all', 'All (' + all.length + ')'], ['review', 'To check (' + nRev + ')'], ['unsaved', 'Not saved (' + nUns + ')'], ['done', 'Saved (' + (all.length - nUns) + ')']]
+    .concat(t.match.length ? [['todo', 'Still to photograph (' + td.length + ')']] : []).forEach(function (p) {
+      fp.appendChild(el('button', { class: FLT === p[0] ? 'on' : '', 'aria-pressed': FLT === p[0] ? 'true' : 'false', text: p[1], on: { click: function () { FLT = p[0]; renderHome(); } } }));
+    });
+  $('#selBar').classList.toggle('hide', !SELMODE); $('#selMode').textContent = SELMODE ? 'Done selecting' : 'Select';
+  $('#selCnt').textContent = Object.keys(SEL).filter(function (k) { return SEL[k]; }).length + ' photos selected';
+  var box = $('#slist'); box.innerHTML = '';
+  if (FLT === 'todo') {
+    if (!td.length) box.appendChild(el('p', { class: 'mut', text: 'Every structure here has a photo for this stage.' }));
+    td.slice(0, 300).forEach(function (s) { box.appendChild(todoCard(s)); });
+    if (td.length > 300) box.appendChild(el('p', { class: 'mut', text: 'Showing the first 300. Pick a location to narrow the list.' }));
+    return;
+  }
+  var gs = sortGroups(all.filter(function (g) { return FLT === 'all' || (FLT === 'review' && g.review) || (FLT === 'unsaved' && g.unsaved) || (FLT === 'done' && !g.unsaved); }));
+  if (!gs.length) box.appendChild(el('p', { class: 'mut', text: RECS.length ? 'No photos here. Tap the camera or Add photos.' : 'No photos yet. Tap the camera button to take one, or Add photos.' }));
+  gs.forEach(function (g) { box.appendChild(groupCard(g)); });
+}
+function groupCard(g) {
+  var r0 = g.recs[0], f = findingOf(r0), s = g.s;
+  var title = g.struct || (typeById(r0.type).match.length ? (r0.cands && r0.cands.length ? r0.cands.slice(0, 2).map(function (c) { return c[0]; }).join(' or ') + '?' : 'Pick structure') : (r0.vals.subject || 'Field photo'));
+  var sub = s ? ['Loc ' + pad2(s.loc), s.sta ? 'Sta ' + s.sta : '', s.off, sideName(s)].filter(Boolean).join(' - ') : locLine(r0);
+  var status = g.review ? el('span', { class: 'warn', text: STLAB[r0.status] || 'Check' }) : null;
+  var strip = el('div', { class: 'strip' }, g.recs.slice(0, 5).map(function (r) { return r.thumb ? el('img', { src: r.thumb, alt: '', style: 'transform:rotate(' + (r.rot || 0) + 'deg)' }) : el('div', { style: 'width:72px;height:54px;background:#e6e8ec;border-radius:6px' }); })
+    .concat([el('span', { class: 'mut', style: 'align-self:center', text: g.recs.length + ' photo' + (g.recs.length > 1 ? 's' : '') + (g.unsaved ? '' : ' - saved') })]));
+  var kids = [];
+  if (SELMODE) { var cb = el('input', { type: 'checkbox', class: 'sel', 'aria-label': 'Select ' + title }); cb.checked = g.recs.every(function (r) { return SEL[r.key]; });
+    cb.addEventListener('click', function (e) { e.stopPropagation(); g.recs.forEach(function (r) { SEL[r.key] = cb.checked; }); $('#selCnt').textContent = Object.keys(SEL).filter(function (k) { return SEL[k]; }).length + ' photos selected'; }); kids.push(cb); }
+  kids.push(el('b', { text: title }));
+  var card = el('div', { class: 'it', tabindex: '0', role: 'button', 'aria-label': 'Open ' + title }, [
+    el('div', { class: 'hd' }, [el('div', { style: 'display:flex;align-items:center' }, kids), el('span', { class: 'chip', style: 'background:' + f.color, text: f.name || '-' })]),
+    el('div', { class: 'sub' }, [sub, status ? ' - ' : '', status]), strip]);
+  var open = function () { openSheet(r0.key); };
+  card.addEventListener('click', open); card.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+  return card;
+}
+function sideName(s) { var li = locInfo(s.loc); return li && s.side && li[s.side] ? li[s.side] : ''; }
+function todoCard(s) {
+  var fld = s.field && s.field.finding ? s.field : null, t = curType(), f = fld ? t.findings.filter(function (x) { return x.name === fld.finding; })[0] : null;
+  var card = el('div', { class: 'it', tabindex: '0', role: 'button', 'aria-label': 'Photograph ' + s.label }, [
+    el('div', { class: 'hd' }, [el('b', { text: s.label }), f ? el('span', { class: 'chip', style: 'background:' + f.color, text: f.name }) : (fld ? el('span', { class: 'mut', text: fld.finding }) : el('span', { class: 'mut', text: 'no photo yet' }))]),
+    el('div', { class: 'sub', text: ['Loc ' + pad2(s.loc), s.sta ? 'Sta ' + s.sta : '', s.off, sideName(s)].filter(Boolean).join(' - ') }),
+    el('div', { class: 'sub', text: planValue(s, 'summary').slice(0, 140) })]);
+  var open = function () { openTodo(s); };
+  card.addEventListener('click', open); card.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+  return card;
+}
+function infoRows(tbl, s, r) {
+  tbl.innerHTML = '';
+  var add = function (k, v) { if (v) tbl.appendChild(el('tr', {}, [el('td', { text: k }), el('td', { text: v })])); };
+  if (!s) { add('Location', r ? locLine(r) : ''); if (r && r.lat != null) add('Photo GPS', r.lat.toFixed(6) + ', ' + r.lon.toFixed(6)); return; }
+  add('Structure', s.label); add('Side', sideName(s));
+  (s.info || []).forEach(function (x) { add(x[0], x[1]); });
+  add('Coordinates', s.lat != null ? s.lat.toFixed(6) + ', ' + s.lon.toFixed(6) : '');
+  if (s.field && (s.field.finding || s.field.note)) { add('Field finding', [s.field.finding, s.field.date].filter(Boolean).join(' - ')); add('Field note', s.field.note); add('Field action', s.field.action); }
+  if (r && r.lat != null) add('Photo GPS', r.lat.toFixed(6) + ', ' + r.lon.toFixed(6) + ' (' + Math.round(ftDist(r.lat, r.lon, s.lat, s.lon)) + ' ft from plan location)');
+}
+
+/* ---------------- quick sheet (after a photo, or tapping a structure) ---------------- */
+var QK = null, QTODO = null;
+function qRec() { return RECS.filter(function (r) { return r.key === QK; })[0]; }
+function qGroup(r) { return r.struct ? RECS.filter(function (x) { return x.type === r.type && x.struct === r.struct; }) : [r]; }
+function qGroupFor(r) { return qGroup(r); }
+function openCamera(preset) {
+  /* fresh input each time with the camera attribute set before the tap reaches iOS */
+  PRESET = preset || null;
+  var old = $('#camIn'); if (old) old.remove();
+  var inp = document.createElement('input'); inp.type = 'file'; inp.id = 'camIn'; inp.className = 'vh';
+  inp.setAttribute('accept', 'image/*'); inp.setAttribute('capture', 'environment');
+  inp.addEventListener('change', function () { addFiles(inp.files, true); });
+  document.body.appendChild(inp); inp.click();
+}
+function openSheet(key) { QK = key; QTODO = null; $('#qs').classList.remove('hide'); renderSheet(); }
+function closeSheet() { $('#qs').classList.add('hide'); QK = null; QTODO = null; if (READY && READY.btn.id === 'qSave') { READY.btn.textContent = READY.label; READY = null; } renderHome(); }
+function openTodo(s) {
+  /* a structure with no photo yet: show its details and take a photo for it */
+  QTODO = s; QK = null; $('#qs').classList.remove('hide');
+  $('#qThumbs').innerHTML = ''; $('#qLabel').textContent = s.label; $('#qSub').textContent = ['Loc ' + pad2(s.loc), s.sta ? 'Sta ' + s.sta : '', s.off, sideName(s)].filter(Boolean).join(' - ');
+  $('#qStruct').innerHTML = ''; $('#qStruct').classList.add('hide'); $('#qSearch').classList.add('hide'); $('#qRot').classList.add('hide');
+  infoRows($('#qInfo'), s, null); $('#qInfo').parentNode.open = true;
+  $('#qFind').innerHTML = ''; $('#qNote').classList.add('hide'); $('#qNoteLab').classList.add('hide'); $('#qMore').classList.add('hide');
+  $('#qAnother').textContent = 'Take photo of ' + s.label; $('#qSave').classList.add('hide'); $('#qEdit').classList.add('hide');
+}
+function quickField(t) { return t.fields.filter(function (f) { return f.quick; })[0] || t.fields.filter(function (f) { return f.type === 'text' && !f.inBanner; })[0]; }
+function renderSheet() {
+  var r = qRec(); if (!r) return closeSheet();
+  var t = typeById(r.type), s = structByLabel(r.struct), grp = qGroup(r);
+  ['qStruct', 'qSearch', 'qRot', 'qNote', 'qNoteLab', 'qMore', 'qSave', 'qEdit'].forEach(function (id) { $('#' + id).classList.remove('hide'); });
+  $('#qAnother').textContent = 'Another photo';
+  var th = $('#qThumbs'); th.innerHTML = '';
+  grp.forEach(function (x) { var im = el('img', { src: x.thumb || '', alt: 'Photo ' + x.name, class: x.key === r.key ? 'on' : '', style: 'transform:rotate(' + (x.rot || 0) + 'deg)', tabindex: '0' });
+    im.addEventListener('click', function () { QK = x.key; renderSheet(); }); th.appendChild(im); });
+  $('#qLabel').textContent = r.struct || (t.match.length ? 'Pick the structure' : (t.name));
+  $('#qSub').textContent = (s ? ['Loc ' + pad2(s.loc), s.sta ? 'Sta ' + s.sta : '', s.off, sideName(s)].filter(Boolean).join(' - ') : locLine(r)) + (needsReview(r) ? '  -  ' + STLAB[r.status] : '') + '  -  ' + t.name;
+  fillStructSelect($('#qStruct'), r, $('#qSearch').value);
+  infoRows($('#qInfo'), s, r);
+  var fg = $('#qFind'); fg.innerHTML = '';
+  t.findings.forEach(function (f) {
+    var on = r.finding === f.name;
+    fg.appendChild(el('button', { class: on ? 'on' : '', style: 'background:' + f.color, 'aria-pressed': on ? 'true' : 'false', text: f.name, on: { click: function () {
+      grp.forEach(function (x) { x.finding = f.name; x.findSet = true; saveRec(x); }); renderSheet(); } } }));
+  });
+  var qf = quickField(t), note = $('#qNote');
+  if (qf) {
+    $('#qNoteLab').textContent = qf.label; note.value = r.vals[qf.key] || '';
+    note.placeholder = qf.type === 'plan' ? (planValue(s, qf.plan) || 'Type or use the keyboard microphone') : 'Type or use the keyboard microphone';
+    note.oninput = function () { var v = note.value; grp.forEach(function (x) { if (v === '') delete x.vals[qf.key]; else x.vals[qf.key] = v; saveRec(x); }); };
+  } else { $('#qNoteLab').classList.add('hide'); note.classList.add('hide'); }
+  buildFields($('#qFields'), r, t.fields.filter(function (f) { return f !== qf; }), function () { return grp; }, function () {}, 'q_');
+}
+function fillStructSelect(sel, r, q) {
+  var t = typeById(r.type); sel.innerHTML = ''; sel.appendChild(el('option', { value: '', text: t.match.length ? '- pick structure -' : '- none (location from GPS) -' }));
+  var seen = {};
+  (r.cands || []).forEach(function (c) { seen[c[0]] = 1; sel.appendChild(el('option', { value: c[0], text: c[0] + '  (' + c[1] + ' ft)' })); });
+  if (r.struct && !seen[r.struct]) { seen[r.struct] = 1; sel.appendChild(el('option', { value: r.struct, text: r.struct })); }
+  q = String(q || '').trim().toUpperCase();
+  if (q) STRUCTS.filter(function (s) { return (!t.match.length || t.match.indexOf(s.pre) >= 0) && s.label.toUpperCase().indexOf(q) >= 0 && !seen[s.label]; }).slice(0, 60)
+    .forEach(function (s) { sel.appendChild(el('option', { value: s.label, text: s.label + ' - Loc ' + s.loc + ' Sta ' + (s.sta || '?') })); });
+  sel.value = r.struct || '';
+}
+function setStruct(r, v, only) {
+  var list = only ? [r] : [r];
+  list.forEach(function (x) { x.struct = v || null; x.manual = !!v; x.status = v ? 'ok' : (x.lat == null ? 'nogps' : 'nomatch'); prefill(x); saveRec(x); });
+}
+function buildFields(box, r, fields, groupFn, after, prefix) {
+  box.innerHTML = ''; var s = structByLabel(r.struct);
+  fields.forEach(function (f) {
+    var id = prefix + f.key, inp, val = r.vals[f.key] == null ? '' : r.vals[f.key];
+    if (f.type === 'list') {
+      inp = el('select', { id: id, style: 'width:100%' }, [el('option', { value: '', text: '' })].concat((f.options || []).map(function (o) { return el('option', { value: o, text: o }); })));
+      if (val && (f.options || []).indexOf(val) < 0) inp.appendChild(el('option', { value: val, text: val }));
+      inp.value = val;
+    } else if (f.type === 'date') inp = el('input', { id: id, type: 'date', value: val });
+    else if (f.type === 'plan') { inp = el('textarea', { id: id, placeholder: planValue(s, f.plan) || '(from plans)' }); inp.value = val; }
+    else { inp = el('textarea', { id: id }); inp.value = val; }
+    var commit = function () { var v = inp.value; groupFn().forEach(function (x) { if (v === '') delete x.vals[f.key]; else x.vals[f.key] = v; saveRec(x); }); after(); };
+    inp.addEventListener(f.type === 'list' || f.type === 'date' ? 'change' : 'input', commit);
+    box.appendChild(el('label', { class: 'f', for: id, text: f.label + (f.type === 'plan' ? ' (blank = from plans / field log)' : '') }));
+    box.appendChild(inp);
   });
 }
 
-/* ---------------- UI: edit ---------------- */
+/* ---------------- UI: full edit (desk) ---------------- */
 var prevTimer = null;
 function curRec() { return RECS.filter(function (r) { return r.key === CUR; })[0]; }
 function groupOf(r) { return $('#eOnly').checked || !r.struct ? [r] : RECS.filter(function (x) { return x.type === r.type && x.struct === r.struct; }); }
@@ -543,47 +717,35 @@ function refreshPreview() {
   clearTimeout(prevTimer);
   prevTimer = setTimeout(async function () { var r = curRec(); if (!r) return; try { var c = await renderPreview(r, 1400); $('#prev').src = c.toDataURL('image/jpeg', 0.85); } catch (e) { toast(e.message); } }, 120);
 }
+function editList() {
+  var t = CUR && curRec() ? curRec().type : CURTYPE;
+  return RECS.filter(function (r) { return r.type === t; }).sort(function (a, b) {
+    var sa = structByLabel(a.struct), sb = structByLabel(b.struct);
+    return ((sa ? sa.loc : 9) - (sb ? sb.loc : 9)) || (staNum(sa) - staNum(sb)) || String(a.struct || '').localeCompare(String(b.struct || '')) || (a.time || '').localeCompare(b.time || '');
+  });
+}
 function renderEdit() {
   var r = curRec();
   $('#noEdit').classList.toggle('hide', !!r); $('#editWrap').classList.toggle('hide', !r); if (!r) return;
-  var t = typeById(r.type);
+  var t = typeById(r.type), s = structByLabel(r.struct);
   fillTypeSelect($('#eType')); $('#eType').value = r.type;
-  var sel = $('#eStruct'); sel.innerHTML = ''; sel.appendChild(el('option', { value: '', text: t.match.length ? '- pick structure -' : '- none (location from GPS) -' }));
-  var seen = {};
-  (r.cands || []).forEach(function (c) { seen[c[0]] = 1; sel.appendChild(el('option', { value: c[0], text: c[0] + '  (' + c[1] + ' ft)' })); });
-  if (r.struct && !seen[r.struct]) { seen[r.struct] = 1; sel.appendChild(el('option', { value: r.struct, text: r.struct })); }
-  var q = $('#eSearch').value.trim().toUpperCase();
-  if (q) STRUCTS.filter(function (s) { return (!t.match.length || t.match.indexOf(s.k) >= 0) && s.label.toUpperCase().indexOf(q) >= 0 && !seen[s.label]; }).slice(0, 60).forEach(function (s) { sel.appendChild(el('option', { value: s.label, text: s.label + ' - Sta ' + (s.sta || '?') })); });
-  sel.value = r.struct || '';
-  $('#eLoc').textContent = locLine(r) + (r.status !== 'ok' && t.match.length ? '  -  ' + STLAB[r.status] : '');
+  fillStructSelect($('#eStruct'), r, $('#eSearch').value);
+  $('#eLoc').textContent = locLine(r) + (needsReview(r) ? '  -  ' + STLAB[r.status] : '');
   var g = groupInfo(r);
   $('#bOrig').classList.toggle('hide', !r.kept);
   if (!(READY && READY.btn.id === 'bLab')) $('#bLab').textContent = 'Save labelled photo to phone';
   $('#eInfo').textContent = r.name + (g.m > 1 ? ' - photo ' + g.n + ' of ' + g.m : '') + (FILES[r.key] ? '' : ' - re-add this photo to export it');
+  infoRows($('#eInfoTbl'), s, r);
   var fb = $('#eFind'); fb.innerHTML = '';
   t.findings.forEach(function (f) {
     var on = r.finding === f.name;
     fb.appendChild(el('button', { 'aria-pressed': on ? 'true' : 'false', style: 'border-color:' + f.color + ';' + (on ? 'background:' + f.color + ';color:#fff' : 'color:' + f.color), text: f.name,
-      on: { click: function () { groupOf(r).forEach(function (x) { x.finding = f.name; saveRec(x); }); renderEdit(); } } }));
+      on: { click: function () { groupOf(r).forEach(function (x) { x.finding = f.name; x.findSet = true; saveRec(x); }); renderEdit(); } } }));
   });
-  var box = $('#eFields'); box.innerHTML = '';
-  t.fields.forEach(function (f) {
-    var id = 'fld_' + f.key, inp, val = r.vals[f.key] == null ? '' : r.vals[f.key];
-    if (f.type === 'list') {
-      inp = el('select', { id: id, style: 'width:100%' }, [el('option', { value: '', text: '' })].concat((f.options || []).map(function (o) { return el('option', { value: o, text: o }); })));
-      if (val && (f.options || []).indexOf(val) < 0) inp.appendChild(el('option', { value: val, text: val }));
-      inp.value = val;
-    } else if (f.type === 'date') inp = el('input', { id: id, type: 'date', value: val });
-    else if (f.type === 'plan') inp = el('textarea', { id: id, placeholder: planValue(structByLabel(r.struct), f.plan) || '(from plans)' }), inp.value = val;
-    else inp = el('textarea', { id: id }), inp.value = val;
-    var commit = function () { var v = inp.value; groupOf(r).forEach(function (x) { if (v === '') delete x.vals[f.key]; else x.vals[f.key] = v; saveRec(x); }); refreshPreview(); };
-    inp.addEventListener(f.type === 'list' || f.type === 'date' ? 'change' : 'input', commit);
-    box.appendChild(el('label', { class: 'f', for: id, text: f.label + (f.type === 'plan' ? ' (blank = from plans)' : '') }));
-    box.appendChild(inp);
-  });
+  buildFields($('#eFields'), r, t.fields, function () { return groupOf(r); }, refreshPreview, 'fld_');
   refreshPreview();
 }
-function stepEdit(d) { if (READY && READY.btn.id === 'bLab') { READY.btn.textContent = READY.label; READY.btn.classList.remove('pri'); READY = null; } var V = visibleRecs(), i = V.map(function (r) { return r.key; }).indexOf(CUR); if (i < 0) return; i = Math.max(0, Math.min(V.length - 1, i + d)); CUR = V[i].key; renderEdit(); }
+function stepEdit(d) { if (READY && READY.btn.id === 'bLab') { READY.btn.textContent = READY.label; READY.btn.classList.remove('pri'); READY = null; } var V = editList(), i = V.map(function (r) { return r.key; }).indexOf(CUR); if (i < 0) return; i = Math.max(0, Math.min(V.length - 1, i + d)); CUR = V[i].key; renderEdit(); }
 
 /* ---------------- save camera photos to the phone ---------------- */
 function showSaveBar() {
@@ -630,7 +792,7 @@ async function saveReady() {
   } catch (e) { if (e && e.name === 'AbortError') return; toast('Could not save: ' + e.message, 4000); return; }
   for (var i = 0; i < R.items.length; i++) { R.items[i].r.labSaved = true; R.items[i].r.exported = true; await saveRec(R.items[i].r); }
   toast(files.length + ' labelled photo' + (files.length > 1 ? 's' : '') + ' sent to the phone.');
-  renderList();
+  renderHome();
 }
 function labelledToPhone(list, btn, statEl) {
   if (READY && READY.btn === btn) return saveReady();
@@ -699,7 +861,7 @@ function mapColumns(file, rows, hi) {
   var tbl = el('table', { class: 'tbl' });
   targets.forEach(function (tg) {
     var s = el('select', { id: 'map_' + tg.k }, [el('option', { value: '-1', text: '- not used -' })].concat(head.map(function (h, j) { return el('option', { value: j, text: (h || 'Column ' + (j + 1)) }); })));
-    var gi = tg.k === '__file' ? head.indexOf('Photo file') : guessCol(head, tg.g); s.value = String(gi);
+    var gi = tg.k === '__file' ? head.indexOf('Photo file') : (head.indexOf(tg.label) >= 0 ? head.indexOf(tg.label) : guessCol(head, tg.g)); s.value = String(gi);
     tbl.appendChild(el('tr', {}, [el('td', { text: tg.label }), el('td', {}, [s])]));
   });
   box.appendChild(tbl);
@@ -757,15 +919,16 @@ async function applyPending() {
       await saveRec(r); n++;
     }
   }
-  PENDING = null; $('#diffBox').classList.add('hide'); $('#mapBox').classList.add('hide'); renderList(); toast(n + ' photos updated.');
+  PENDING = null; $('#diffBox').classList.add('hide'); $('#mapBox').classList.add('hide'); renderHome(); toast(n + ' photos updated.');
 }
 
 /* ---------------- export ---------------- */
 function exportSet() {
   var w = $('#exWhich').value;
-  return RECS.filter(function (r) { return w === 'sel' ? SEL[r.key] : w === 'new' ? !r.exported : true; })
+  return RECS.filter(function (r) { return w === 'sel' ? SEL[r.key] : w === 'new' ? !(r.exported || r.labSaved) : w === 'stage' ? r.type === CURTYPE : true; })
     .sort(function (a, b) { return a.type.localeCompare(b.type) || (a.struct || '').localeCompare(b.struct || '', undefined, { numeric: true }) || (a.time || '').localeCompare(b.time || ''); });
 }
+function shareCount() { var n = exportSet().length, t = curType(); $('#exCount').textContent = n + ' photo' + (n === 1 ? '' : 's') + ($('#exWhich').value === 'stage' ? ' in ' + t.name : '') + '.'; }
 function setProg(id, f) { var p = $(id); p.classList.remove('hide'); p.firstChild.style.width = Math.round(f * 100) + '%'; if (f >= 1) setTimeout(function () { p.classList.add('hide'); }, 800); }
 async function exportZip() {
   var set = exportSet(), miss = set.filter(function (r) { return !FILES[r.key]; });
@@ -790,7 +953,7 @@ async function exportZip() {
     part++;
   }
   $('#exStat').textContent = done + ' photos exported at full resolution' + (miss.length ? '. ' + miss.length + ' skipped because the photo file is not loaded.' : '.');
-  renderList();
+  renderHome();
 }
 async function exportPdf() {
   var set = exportSet(); if (!set.length) return toast('No photos to export.');
@@ -825,17 +988,19 @@ function exportXls() {
 
 /* ---------------- setup editor ---------------- */
 var SETTYPE = null;
-var PLANSRC = [['summary', 'Plan summary'], ['note', 'Plan note'], ['sheets', 'Plan sheets'], ['ramptype', 'Ramp type (spec)'], ['description', 'Description']];
-var KINDS = [['D', 'Drainage (DS)'], ['R', 'Ramps (R)'], ['U', 'MH / UH / signs'], ['S', 'Signals']];
+var PLANSRC = [['summary', 'Plan summary'], ['note', 'Plan note'], ['sheets', 'Plan sheets'], ['ramptype', 'Ramp type (spec)'], ['description', 'Description'], ['field', 'Field finding (all)'], ['fieldnote', 'Field note'], ['action', 'Field action']];
+var KINDS = [['DS', 'Drainage (DS)'], ['R', 'Ramps (R)'], ['MH', 'Manholes (MH)'], ['UH', 'Utility holes / valves (UH)'], ['SIGN', 'Signs'], ['SIG', 'Signals']];
 function renderSetup() {
   var tl = $('#tList'); tl.innerHTML = '';
   if (!SETTYPE || !SETUP.types.some(function (t) { return t.id === SETTYPE; })) SETTYPE = SETUP.types[0] && SETUP.types[0].id;
   SETUP.types.forEach(function (t) { tl.appendChild(el('button', { class: t.id === SETTYPE ? 'on' : '', text: t.name, on: { click: function () { SETTYPE = t.id; renderSetup(); } } })); });
-  tl.appendChild(el('button', { text: '+ Add type', on: { click: function () { var id = uid(); SETUP.types.push({ id: id, name: 'New inspection', banner: 'INSPECTION', tag: 'Inspection', match: [], findings: [{ name: 'Info', code: 'INFO', color: '#1F5FD6' }], fields: [{ key: 'notes', label: 'Notes', type: 'text' }] }); SETTYPE = id; saveSetup(); renderSetup(); } } }));
+  tl.appendChild(el('button', { text: '+ Add inspection or stage', on: { click: function () { var id = uid(), cur = typeById(SETTYPE); SETUP.types.push({ id: id, group: cur ? cur.group : 'New inspection', stage: 'New stage', name: (cur ? cur.group : 'New inspection') + ' - New stage', banner: 'INSPECTION', tag: 'Inspection', match: cur ? cur.match.slice() : [], findings: [{ name: 'Info', code: 'INFO', color: '#1F5FD6' }], fields: [{ key: 'notes', label: 'Notes', type: 'text', quick: true }] }); SETTYPE = id; saveSetup(); renderSetup(); } } }));
   var t = typeById(SETTYPE), box = $('#tEdit'); box.innerHTML = '';
   if (t) {
-    var inp = function (lab, k, w) { var i = el('input', { value: t[k] || '', style: 'width:' + (w || 220) + 'px', 'aria-label': lab }); i.addEventListener('change', function () { t[k] = i.value; saveSetup(); if (k === 'name') renderSetup(); }); return el('div', {}, [el('label', { class: 'f', text: lab }), i]); };
-    box.appendChild(el('div', { class: 'row' }, [inp('Name', 'name'), inp('Banner text on photo', 'banner'), inp('File name tag', 'tag', 170)]));
+    var inp = function (lab, k, w) { var i = el('input', { value: t[k] || '', style: 'width:' + (w || 220) + 'px', 'aria-label': lab }); i.addEventListener('change', function () { t[k] = i.value; if (k === 'group' || k === 'stage') t.name = (t.group || '') + (t.stage ? ' - ' + t.stage : ''); saveSetup(); if (k === 'group' || k === 'stage') renderSetup(); }); return el('div', {}, [el('label', { class: 'f', text: lab }), i]); };
+    box.appendChild(el('div', { class: 'row' }, [inp('Inspection (group)', 'group', 170), inp('Stage', 'stage', 170), inp('Banner text on photo', 'banner'), inp('File name tag', 'tag', 200)]));
+    var pf = el('input', { type: 'checkbox', id: 'k_prefill' }); pf.checked = !!t.prefill; pf.addEventListener('change', function () { t.prefill = pf.checked; saveSetup(); });
+    box.appendChild(el('label', { style: 'font-size:14px;display:block;margin-top:6px' }, [pf, ' Start each photo with the structure\'s latest field finding']));
     var kb = el('div', { class: 'row' });
     KINDS.forEach(function (k) { var c = el('input', { type: 'checkbox', id: 'k_' + k[0] }); c.checked = t.match.indexOf(k[0]) >= 0; c.addEventListener('change', function () { t.match = KINDS.map(function (x) { return x[0]; }).filter(function (x) { return $('#k_' + x).checked; }); saveSetup(); }); kb.appendChild(el('label', { style: 'font-size:14px' }, [c, ' ' + k[1]])); });
     box.appendChild(el('label', { class: 'f', text: 'Match photos by GPS to (none ticked = station / offset from GPS only)' })); box.appendChild(kb);
@@ -856,7 +1021,7 @@ function renderSetup() {
     /* fields */
     box.appendChild(el('label', { class: 'f', text: 'Label fields (shown on the photo in this order)' }));
     var tb = el('table', { class: 'tbl' });
-    tb.appendChild(el('tr', {}, ['Label', 'Kind', 'Choices / source', 'In banner', ''].map(function (h) { return el('th', { text: h }); })));
+    tb.appendChild(el('tr', {}, ['Label', 'Kind', 'Choices / source', 'In banner', 'Quick note', ''].map(function (h) { return el('th', { text: h }); })));
     t.fields.forEach(function (f, i) {
       var lab = el('input', { value: f.label, style: 'width:150px', 'aria-label': 'Field label' }); lab.addEventListener('change', function () { f.label = lab.value; saveSetup(); });
       var kind = el('select', { 'aria-label': 'Field kind' }, [['text', 'Text'], ['list', 'Pick list'], ['date', 'Date'], ['plan', 'From plans']].map(function (o) { return el('option', { value: o[0], text: o[1] }); }));
@@ -866,7 +1031,8 @@ function renderSetup() {
       else if (f.type === 'plan') { extra = el('select', { 'aria-label': 'Plan source' }, PLANSRC.map(function (o) { return el('option', { value: o[0], text: o[1] }); })); extra.value = f.plan || 'summary'; extra.addEventListener('change', function () { f.plan = extra.value; saveSetup(); }); }
       else extra = el('span', { class: 'mut', text: '-' });
       var ib = el('input', { type: 'checkbox', 'aria-label': 'Show in banner' }); ib.checked = !!f.inBanner; ib.addEventListener('change', function () { f.inBanner = ib.checked; saveSetup(); });
-      tb.appendChild(el('tr', {}, [el('td', {}, [lab]), el('td', {}, [kind]), el('td', {}, [extra]), el('td', {}, [ib]), el('td', {}, [
+      var qb = el('input', { type: 'radio', name: 'quickf', 'aria-label': 'Quick note field' }); qb.checked = !!f.quick; qb.addEventListener('change', function () { t.fields.forEach(function (x) { x.quick = x === f; }); saveSetup(); });
+      tb.appendChild(el('tr', {}, [el('td', {}, [lab]), el('td', {}, [kind]), el('td', {}, [extra]), el('td', {}, [ib]), el('td', {}, [qb]), el('td', {}, [
         el('button', { class: 'sm', 'aria-label': 'Move up', text: '\u2191', on: { click: function () { if (i) { t.fields.splice(i - 1, 0, t.fields.splice(i, 1)[0]); saveSetup(); renderSetup(); } } } }),
         el('button', { class: 'sm danger', text: 'Delete', on: { click: function () { if (confirm('Delete the field "' + f.label + '"? It stops showing on new labels; values already typed are kept in case you add it back.')) { t.fields.splice(i, 1); saveSetup(); renderSetup(); } } } })])]));
     });
@@ -878,7 +1044,7 @@ function renderSetup() {
         var n = RECS.filter(function (r) { return r.type === t.id; }).length;
         if (n) return toast(n + ' photos use this type. Move them to another type first.', 4000);
         if (SETUP.types.length < 2) return toast('Keep at least one type.');
-        if (confirm('Delete the inspection type "' + t.name + '"?')) { SETUP.types = SETUP.types.filter(function (x) { return x !== t; }); saveSetup(); renderSetup(); }
+        if (confirm('Delete "' + t.name + '"?')) { SETUP.types = SETUP.types.filter(function (x) { return x !== t; }); if (CURTYPE === t.id) setCurType(SETUP.types[0].id); saveSetup(); renderSetup(); }
       } } })]));
   }
   /* project + locations */
@@ -889,7 +1055,7 @@ function renderSetup() {
     var mk = function (k, w) { var x = el('input', { value: l[k] == null ? '' : l[k], style: 'width:' + w + 'px', 'aria-label': k }); x.addEventListener('change', function () { l[k] = k === 'n' ? +x.value : x.value; saveSetup(); }); return el('td', {}, [x]); };
     lt.appendChild(el('tr', {}, [mk('n', 44), mk('name', 220), mk('LT', 130), mk('RT', 130), el('td', {}, [el('button', { class: 'sm danger', text: 'Delete', on: { click: function () { SETUP.locs.splice(i, 1); saveSetup(); renderSetup(); } } })])]));
   });
-  $('#sInfo').textContent = STRUCTS.length + ' structures loaded (' + KINDS.map(function (k) { return k[1] + ' ' + STRUCTS.filter(function (s) { return s.k === k[0]; }).length; }).join(', ') + ').';
+  $('#sInfo').textContent = STRUCTS.length + ' structures loaded (' + KINDS.map(function (k) { return k[1] + ' ' + STRUCTS.filter(function (s) { return s.pre === k[0]; }).length; }).join(', ') + '). Each has its coordinates, station / offset, plan information and the latest field findings.';
 }
 
 /* ---------------- structure list import/export ---------------- */
@@ -904,12 +1070,14 @@ async function loadStructs(file) {
     var lat = parseFloat(r[c.lat]), lon = parseFloat(r[c.lon]); if (isNaN(lat) || isNaN(lon)) return;
     var g = function (k) { return c[k] >= 0 ? String(r[c[k]]).trim() : ''; };
     var k = (g('k') || 'D').charAt(0).toUpperCase(), id = g('id') || g('label');
-    out.push({ k: 'DRUS'.indexOf(k) >= 0 ? k : 'D', id: id, label: g('label') || id, loc: +g('loc') || 0, sta: g('sta'), off: g('off'), lat: lat, lon: lon, cat: g('cat'), work: g('work'), desc: g('work'), note: g('note'), tsh: g('tsh'), psh: g('psh'), type: g('type') });
+    var lab0 = g('label') || id, pre0 = (lab0.split(' ')[0] || '').toUpperCase();
+    if (['DS', 'R', 'MH', 'UH', 'SIGN', 'SIG'].indexOf(pre0) < 0) pre0 = { D: 'DS', R: 'R', U: 'UH', S: 'SIG', G: 'SIGN' }[k] || 'DS';
+    out.push({ pre: pre0, k: 'DRUSG'.indexOf(k) >= 0 ? k : 'D', id: id, label: lab0, loc: +g('loc') || 0, sta: g('sta'), off: g('off'), lat: lat, lon: lon, cat: g('cat'), work: g('work'), desc: g('work'), note: g('note'), tsh: g('tsh'), psh: g('psh'), type: g('type') });
   });
   if (!out.length) return toast('No rows with coordinates were found.');
   if (!confirm('Replace the structure list with ' + out.length + ' structures from "' + file.name + '"? Photos are re-matched; structures you picked by hand are kept.')) return;
   STRUCTS = out; await dbPut('kv', out, 'structs');
-  RECS.forEach(function (r) { matchRec(r); saveRec(r); }); renderSetup(); renderList(); toast(out.length + ' structures loaded.');
+  RECS.forEach(function (r) { matchRec(r); saveRec(r); }); renderSetup(); renderHome(); toast(out.length + ' structures loaded.');
 }
 
 /* ---------------- start ---------------- */
@@ -918,42 +1086,57 @@ async function start() {
   PLAN = await fetch('plan.json').then(function (r) { return r.json(); });
   try { SETUP = JSON.parse(localStorage.getItem('ppe_setup')); } catch (e) { SETUP = null; }
   if (!SETUP || !SETUP.types) SETUP = defaultSetup(PLAN);
+  var migrated = false;
+  if (!SETUP.v || SETUP.v < 2) { var d2 = defaultSetup(PLAN); d2.project = SETUP.project || d2.project; d2.locs = SETUP.locs || d2.locs; SETUP = d2; migrated = true; saveSetup(); }
   var saved = await dbGet('kv', 'structs');
   STRUCTS = saved && saved.length ? saved : PLAN.structures;
   SENT = (await dbGet('kv', 'sent')) || [];
   RECS = await dbAll('recs');
-  for (var ri = 0; ri < RECS.length; ri++) if (RECS[ri].kept) { var kf = await dbGet('files', RECS[ri].key); if (kf) FILES[RECS[ri].key] = kf instanceof File ? kf : new File([kf], RECS[ri].name, { type: 'image/jpeg' }); }
-  fillTypeSelect($('#imType')); fillTypeSelect($('#fltType'), true); fillTypeSelect($('#bType'));
+  for (var ri = 0; ri < RECS.length; ri++) {
+    var rr = RECS[ri];
+    if (!SETUP.types.some(function (t) { return t.id === rr.type; })) { rr.type = OLDTYPE[rr.type] || SETUP.types[0].id; var tt = typeById(rr.type); if (!tt.findings.some(function (f) { return f.name === rr.finding; })) rr.finding = tt.findings[0].name; matchRec(rr); await saveRec(rr); }
+    if (rr.kept) { var kf = await dbGet('files', rr.key); if (kf) FILES[rr.key] = kf instanceof File ? kf : new File([kf], rr.name, { type: 'image/jpeg' }); }
+  }
+  try { CURTYPE = localStorage.getItem('ppe_cur'); } catch (e) {}
+  if (!CURTYPE || !SETUP.types.some(function (t) { return t.id === CURTYPE; })) setCurType(SETUP.types[0].id);
+  fillTypeSelect($('#bType'));
+  var lf = $('#locFlt'); lf.appendChild(el('option', { value: '', text: 'All locations' })); SETUP.locs.forEach(function (l) { lf.appendChild(el('option', { value: l.n, text: 'Loc ' + pad2(l.n) + ' - ' + l.name })); });
+  lf.addEventListener('change', function () { LOCF = lf.value; renderHome(); });
   $('#exChunk').value = IOS ? 10 : 200;
-  $$('nav button').forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.s); }); });
+  $$('nav.tabs button').forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.s); }); });
   $('#fileIn').addEventListener('change', function (e) { addFiles(imagesOnly(e.target.files), false); e.target.value = ''; });
   $('#bAdd').addEventListener('click', function () { $('#fileIn').click(); });
-  $('#bCam').addEventListener('click', function () {
-    /* fresh input each time with the camera attribute set before the tap reaches iOS */
-    var old = $('#camIn'); if (old) old.remove();
-    var inp = document.createElement('input'); inp.type = 'file'; inp.id = 'camIn'; inp.className = 'vh';
-    inp.setAttribute('accept', 'image/*'); inp.setAttribute('capture', 'environment');
-    inp.addEventListener('change', function () { addFiles(inp.files, true); });
-    document.body.appendChild(inp); inp.click();
+  $('#bCam').addEventListener('click', function () { openCamera(null); });
+  $('#selMode').addEventListener('click', function () { SELMODE = !SELMODE; if (!SELMODE) SEL = {}; renderHome(); });
+  /* quick sheet */
+  $('#qs').addEventListener('click', function (e) { if (e.target.id === 'qs') closeSheet(); });
+  $('#qDone').addEventListener('click', closeSheet);
+  $('#qAnother').addEventListener('click', function () {
+    if (QTODO) { var s0 = QTODO; closeSheet(); return openCamera(s0.label); }
+    var r = qRec(); closeSheet(); openCamera(r && r.struct);
   });
-  $('#flt').addEventListener('change', renderList); $('#fltType').addEventListener('change', renderList);
-  $('#selAll').addEventListener('click', function () { var V = visibleRecs(), all = V.every(function (r) { return SEL[r.key]; }); V.forEach(function (r) { SEL[r.key] = !all; }); renderList(); });
+  $('#qEdit').addEventListener('click', function () { var k = QK; $('#qs').classList.add('hide'); QK = null; CUR = k; show('edit'); });
+  $('#qRot').addEventListener('click', function () { var r = qRec(); if (!r) return; r.rot = ((r.rot || 0) + 90) % 360; saveRec(r); renderSheet(); });
+  $('#qStruct').addEventListener('change', function () { var r = qRec(); if (!r) return; var v = $('#qStruct').value; qGroupFor(r).forEach(function (x) { setStruct(x, v); }); renderSheet(); });
+  $('#qSearch').addEventListener('input', function () { clearTimeout(renderSheet._t); renderSheet._t = setTimeout(renderSheet, 250); });
+  $('#qSave').addEventListener('click', function () { var r = qRec(); if (r) labelledToPhone(qGroup(r), $('#qSave'), null); });
+  $('#exWhich').addEventListener('change', shareCount);
   $('#delSel').addEventListener('click', async function () {
     var ks = Object.keys(SEL).filter(function (k) { return SEL[k]; }); if (!ks.length) return toast('Select photos first.');
     if (!confirm('Remove ' + ks.length + ' photos and their labels from this app? Your original photo files are not touched.')) return;
     for (var i = 0; i < ks.length; i++) { await dbDel('recs', ks[i]); await dbDel('files', ks[i]); delete FILES[ks[i]]; }
-    RECS = RECS.filter(function (r) { return !SEL[r.key]; }); SEL = {}; renderList();
+    RECS = RECS.filter(function (r) { return !SEL[r.key]; }); SEL = {}; renderHome();
   });
-  $('#eType').addEventListener('change', function () { var r = curRec(), t = typeById($('#eType').value); groupOf(r).forEach(function (x) { x.type = t.id; x.manual = false; if (!t.findings.some(function (f) { return f.name === x.finding; })) x.finding = t.findings[0] && t.findings[0].name; matchRec(x); saveRec(x); }); renderEdit(); });
-  $('#eStruct').addEventListener('change', function () { var r = curRec(), v = $('#eStruct').value; r.struct = v || null; r.manual = !!v; r.status = v ? 'ok' : (r.lat == null ? 'nogps' : 'nomatch'); saveRec(r); renderEdit(); });
+  $('#eType').addEventListener('change', function () { var r = curRec(), t = typeById($('#eType').value); groupOf(r).forEach(function (x) { var keep = x.struct && structByLabel(x.struct) && t.match.indexOf(structByLabel(x.struct).pre) >= 0; x.type = t.id; x.manual = !!keep; x.findSet = false; if (!t.findings.some(function (f) { return f.name === x.finding; })) x.finding = t.findings[0] && t.findings[0].name; matchRec(x); prefill(x); saveRec(x); }); renderEdit(); });
+  $('#eStruct').addEventListener('change', function () { var r = curRec(), v = $('#eStruct').value; groupOf(r).forEach(function (x) { setStruct(x, v); }); renderEdit(); });
   $('#eSearch').addEventListener('input', function () { clearTimeout(renderEdit._t); renderEdit._t = setTimeout(renderEdit, 250); });
   $('#rotL').addEventListener('click', function () { var r = curRec(); r.rot = ((r.rot || 0) + 270) % 360; saveRec(r); refreshPreview(); });
   $('#rotR').addEventListener('click', function () { var r = curRec(); r.rot = ((r.rot || 0) + 90) % 360; saveRec(r); refreshPreview(); });
   $('#bDel').addEventListener('click', async function () {
     var r = curRec(); if (!r) return;
     if (!confirm('Remove this photo and its label from the app?' + (r.kept && !r.saved ? ' This photo was taken in the app and is NOT saved to your phone - it will be gone.' : ' Your original photo file is not touched.'))) return;
-    var V = visibleRecs(), i = V.indexOf(r); await dbDel('recs', r.key); await dbDel('files', r.key); delete FILES[r.key];
-    RECS = RECS.filter(function (x) { return x !== r; }); var nx = visibleRecs()[Math.min(i, visibleRecs().length - 1)]; CUR = nx ? nx.key : null; renderEdit(); renderHeader();
+    var V = editList(), i = V.indexOf(r); await dbDel('recs', r.key); await dbDel('files', r.key); delete FILES[r.key];
+    RECS = RECS.filter(function (x) { return x !== r; }); var nx = editList()[Math.min(i, editList().length - 1)]; CUR = nx ? nx.key : null; renderEdit(); renderHeader();
   });
   $('#bLab').addEventListener('click', function () { var r = curRec(); if (r) labelledToPhone([r], $('#bLab'), null); });
   $('#exPhone').addEventListener('click', function () {
@@ -972,22 +1155,22 @@ async function start() {
   $('#addLoc').addEventListener('click', function () { SETUP.locs.push({ n: SETUP.locs.length + 1, name: '', LT: 'LT', RT: 'RT' }); saveSetup(); renderSetup(); });
   $('#sDl').addEventListener('click', function () { shareOrDownload(writeXlsx(structsToRows(), '', [14, 8, 10, 8, 10, 10, 12, 12, 18, 40, 30, 10, 30, 8]), (SETUP.project.contract || 'Project') + '_Structure_List.xlsx'); });
   $('#sIn').addEventListener('change', function (e) { var f = e.target.files[0]; e.target.value = ''; if (f) loadStructs(f); });
-  $('#sReset').addEventListener('click', async function () { if (!confirm('Go back to the structure list from the contract plans?')) return; STRUCTS = PLAN.structures; await dbDel('kv', 'structs'); RECS.forEach(function (r) { matchRec(r); saveRec(r); }); renderSetup(); renderList(); });
+  $('#sReset').addEventListener('click', async function () { if (!confirm('Go back to the structure list from the contract plans?')) return; STRUCTS = PLAN.structures; await dbDel('kv', 'structs'); RECS.forEach(function (r) { matchRec(r); saveRec(r); }); renderSetup(); renderHome(); });
   $('#cfgSave').addEventListener('click', function () { shareOrDownload(new Blob([JSON.stringify(SETUP, null, 1)], { type: 'application/json' }), (SETUP.project.contract || 'Project') + '_Photo_Editor_Setup.json'); });
-  $('#cfgIn').addEventListener('change', async function (e) { var f = e.target.files[0]; e.target.value = ''; if (!f) return; try { var s = JSON.parse(await f.text()); if (!s.types) throw 0; SETUP = s; saveSetup(); fillTypeSelect($('#imType')); renderSetup(); toast('Setup loaded.'); } catch (er) { toast('That is not a setup file from this app.'); } });
+  $('#cfgIn').addEventListener('change', async function (e) { var f = e.target.files[0]; e.target.value = ''; if (!f) return; try { var s = JSON.parse(await f.text()); if (!s.types) throw 0; SETUP = s; saveSetup(); if (!SETUP.types.some(function (t) { return t.id === CURTYPE; })) setCurType(SETUP.types[0].id); renderSetup(); toast('Setup loaded.'); } catch (er) { toast('That is not a setup file from this app.'); } });
   $('#cfgReset').addEventListener('click', function () { if (!confirm('Reset all inspection types, findings and fields to the defaults? Photos keep their labels.')) return; SETUP = defaultSetup(PLAN); saveSetup(); renderSetup(); });
-  $('#wipe').addEventListener('click', async function () { if (!confirm('Remove ALL photos and labels from this app? Your original photo files are not touched. This cannot be undone.')) return; await dbClear('recs'); await dbClear('files'); RECS = []; FILES = {}; renderList(); toast('All photos removed from the app.'); });
+  $('#wipe').addEventListener('click', async function () { if (!confirm('Remove ALL photos and labels from this app? Your original photo files are not touched. This cannot be undone.')) return; await dbClear('recs'); await dbClear('files'); RECS = []; FILES = {}; renderHome(); toast('All photos removed from the app.'); });
   $('#saveNow').addEventListener('click', function () {
     var list = RECS.filter(function (r) { return LASTCAM.indexOf(r.key) >= 0; });
-    shareFiles(list).then(function (ok) { if (ok) { LASTCAM = []; $('#saveBar').classList.add('hide'); toast('Saved.'); renderList(); } }).catch(function (e) { toast('Could not save: ' + e.message, 4000); });
+    shareFiles(list).then(function (ok) { if (ok) { LASTCAM = []; $('#saveBar').classList.add('hide'); toast('Saved.'); renderHome(); } }).catch(function (e) { toast('Could not save: ' + e.message, 4000); });
   });
   $('#saveLater').addEventListener('click', function () { LASTCAM = []; $('#saveBar').classList.add('hide'); });
   $('#exCam').addEventListener('click', function () {
     var list = unsavedCam(); if (!list.length) { camStat(); return toast('Nothing to save.'); }
     var grp = list.slice(0, 10);
-    shareFiles(grp).then(function (ok) { camStat(); renderList(); if (ok) toast(grp.length + ' saved' + (list.length > grp.length ? ' - tap again for the next ' + Math.min(10, list.length - grp.length) : '') + '.', 4000); }).catch(function (e) { toast('Could not save: ' + e.message, 4000); });
+    shareFiles(grp).then(function (ok) { camStat(); renderHome(); if (ok) toast(grp.length + ' saved' + (list.length > grp.length ? ' - tap again for the next ' + Math.min(10, list.length - grp.length) : '') + '.', 4000); }).catch(function (e) { toast('Could not save: ' + e.message, 4000); });
   });
-  renderList();
+  renderHome();
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
 }
 start().catch(function (e) { document.body.insertAdjacentHTML('afterbegin', '<p style="padding:12px;color:#c62828">Could not start: ' + String(e && e.message || e).replace(/</g, '&lt;') + '</p>'); });
