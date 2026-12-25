@@ -156,6 +156,7 @@ function matchRec(r) {
 }
 
 /* ---------------- photo reading ---------------- */
+function imagesOnly(fl) { return Array.prototype.filter.call(fl, function (f) { return /^image\//.test(f.type) || /\.(heic|heif|jpe?g|png|tiff?|webp)$/i.test(f.name); }); }
 function fileKey(f) { return f.name + '|' + f.size; }
 function isHeic(f) { return /\.(heic|heif)$/i.test(f.name) || /heic|heif/i.test(f.type); }
 function loadHeic2any() {
@@ -776,8 +777,16 @@ async function start() {
   fillTypeSelect($('#imType')); fillTypeSelect($('#fltType'), true); fillTypeSelect($('#bType'));
   $('#exChunk').value = IOS ? 10 : 200;
   $$('nav button').forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.s); }); });
-  $('#fileIn').addEventListener('change', function (e) { addFiles(e.target.files, false); e.target.value = ''; });
-  $('#camIn').addEventListener('change', function (e) { addFiles(e.target.files, true); e.target.value = ''; });
+  $('#fileIn').addEventListener('change', function (e) { addFiles(imagesOnly(e.target.files), false); e.target.value = ''; });
+  $('#bAdd').addEventListener('click', function () { $('#fileIn').click(); });
+  $('#bCam').addEventListener('click', function () {
+    /* fresh input each time with the camera attribute set before the tap reaches iOS */
+    var old = $('#camIn'); if (old) old.remove();
+    var inp = document.createElement('input'); inp.type = 'file'; inp.id = 'camIn'; inp.className = 'vh';
+    inp.setAttribute('accept', 'image/*'); inp.setAttribute('capture', 'environment');
+    inp.addEventListener('change', function () { addFiles(inp.files, true); });
+    document.body.appendChild(inp); inp.click();
+  });
   $('#flt').addEventListener('change', renderList); $('#fltType').addEventListener('change', renderList);
   $('#selAll').addEventListener('click', function () { var V = visibleRecs(), all = V.every(function (r) { return SEL[r.key]; }); V.forEach(function (r) { SEL[r.key] = !all; }); renderList(); });
   $('#delSel').addEventListener('click', async function () {
