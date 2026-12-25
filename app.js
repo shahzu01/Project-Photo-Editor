@@ -88,8 +88,8 @@ function defaultSetup(plan) {
 var DB = null;
 function dbOpen() {
   return new Promise(function (res, rej) {
-    var r = indexedDB.open('ppe', 1);
-    r.onupgradeneeded = function () { var d = r.result; d.createObjectStore('recs', { keyPath: 'key' }); d.createObjectStore('kv'); };
+    var r = indexedDB.open('ppe', 2);
+    r.onupgradeneeded = function () { var d = r.result; ['recs', 'kv', 'files'].forEach(function (n) { if (!d.objectStoreNames.contains(n)) n === 'recs' ? d.createObjectStore('recs', { keyPath: 'key' }) : d.createObjectStore(n); }); };
     r.onsuccess = function () { DB = r.result; res(); };
     r.onerror = function () { rej(r.error); };
   });
@@ -208,7 +208,9 @@ async function addFiles(files, fromCamera) {
   var devPos = fromCamera ? await getPos() : null;
   var added = 0, relinked = 0;
   for (var i = 0; i < files.length; i++) {
-    var f = files[i], key = fileKey(f);
+    var f = files[i];
+    if (fromCamera) { var nm = 'Camera_' + localStamp(new Date()).replace(/[-: ]/g, '').replace(/^(\d{8})/, '$1_') + '.jpg'; f = new File([f], nm, { type: f.type || 'image/jpeg', lastModified: Date.now() }); }
+    var key = fileKey(f);
     $('#imStat').textContent = 'Reading ' + (i + 1) + ' of ' + files.length + '...';
     bar.style.width = Math.round(i / files.length * 100) + '%';
     var ex = RECS.filter(function (r) { return r.key === key; })[0];
@@ -222,6 +224,7 @@ async function addFiles(files, fromCamera) {
     if (!r.time && fromCamera) r.time = localStamp(new Date());
     var t = typeById(type); r.finding = t.findings.length ? t.findings[0].name : null;
     matchRec(r);
+    if (fromCamera) { r.kept = true; await dbPut('files', f, key); }
     RECS.push(r); await saveRec(r); added++;
   }
   bar.style.width = '100%'; setTimeout(function () { pr.classList.add('hide'); }, 600);
@@ -438,7 +441,7 @@ function renderList() {
       el('div', { class: 't' }, [el('b', { text: (r.struct || (typeById(r.type).match.length ? '?' : typeById(r.type).name)) + (g.m > 1 ? '  ' + g.n + '/' + g.m : '') }), el('br'),
         el('span', { class: 'chip', style: 'background:' + f.color, text: f.name || '-' }), ' ',
         el('span', { class: 'st-' + r.status, text: (r.status === 'nomatch' && !typeById(r.type).match.length) ? '' : STLAB[r.status] }), el('br'),
-        el('span', { class: 'mut', text: fmtTime(r.time) + (FILES[r.key] ? '' : ' - re-add photo') })])]);
+        el('span', { class: 'mut', text: fmtTime(r.time) + (FILES[r.key] ? (r.kept ? ' - taken in app' : '') : ' - re-add photo') })])]);
     var open = function () { CUR = r.key; show('edit'); };
     card.addEventListener('click', open); card.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
     box.appendChild(card);
@@ -467,6 +470,7 @@ function renderEdit() {
   sel.value = r.struct || '';
   $('#eLoc').textContent = locLine(r) + (r.status !== 'ok' && t.match.length ? '  -  ' + STLAB[r.status] : '');
   var g = groupInfo(r);
+  $('#bOrig').classList.toggle('hide', !r.kept);
   $('#eInfo').textContent = r.name + (g.m > 1 ? ' - photo ' + g.n + ' of ' + g.m : '') + (FILES[r.key] ? '' : ' - re-add this photo to export it');
   var fb = $('#eFind'); fb.innerHTML = '';
   t.findings.forEach(function (f) {
@@ -774,6 +778,7 @@ async function start() {
   var saved = await dbGet('kv', 'structs');
   STRUCTS = saved && saved.length ? saved : PLAN.structures;
   RECS = await dbAll('recs');
+  for (var ri = 0; ri < RECS.length; ri++) if (RECS[ri].kept) { var kf = await dbGet('files', RECS[ri].key); if (kf) FILES[RECS[ri].key] = kf instanceof File ? kf : new File([kf], RECS[ri].name, { type: 'image/jpeg' }); }
   fillTypeSelect($('#imType')); fillTypeSelect($('#fltType'), true); fillTypeSelect($('#bType'));
   $('#exChunk').value = IOS ? 10 : 200;
   $$('nav button').forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.s); }); });
@@ -792,7 +797,7 @@ async function start() {
   $('#delSel').addEventListener('click', async function () {
     var ks = Object.keys(SEL).filter(function (k) { return SEL[k]; }); if (!ks.length) return toast('Select photos first.');
     if (!confirm('Remove ' + ks.length + ' photos and their labels from this app? Your original photo files are not touched.')) return;
-    for (var i = 0; i < ks.length; i++) await dbDel('recs', ks[i]);
+    for (var i = 0; i < ks.length; i++) { await dbDel('recs', ks[i]); await dbDel('files', ks[i]); delete FILES[ks[i]]; }
     RECS = RECS.filter(function (r) { return !SEL[r.key]; }); SEL = {}; renderList();
   });
   $('#eType').addEventListener('change', function () { var r = curRec(), t = typeById($('#eType').value); groupOf(r).forEach(function (x) { x.type = t.id; x.manual = false; if (!t.findings.some(function (f) { return f.name === x.finding; })) x.finding = t.findings[0] && t.findings[0].name; matchRec(x); saveRec(x); }); renderEdit(); });
@@ -800,6 +805,13 @@ async function start() {
   $('#eSearch').addEventListener('input', function () { clearTimeout(renderEdit._t); renderEdit._t = setTimeout(renderEdit, 250); });
   $('#rotL').addEventListener('click', function () { var r = curRec(); r.rot = ((r.rot || 0) + 270) % 360; saveRec(r); refreshPreview(); });
   $('#rotR').addEventListener('click', function () { var r = curRec(); r.rot = ((r.rot || 0) + 90) % 360; saveRec(r); refreshPreview(); });
+  $('#bDel').addEventListener('click', async function () {
+    var r = curRec(); if (!r) return;
+    if (!confirm('Remove this photo and its label from the app?' + (r.kept ? ' This photo was taken in the app - save the original first if you still need it.' : ' Your original photo file is not touched.'))) return;
+    var V = visibleRecs(), i = V.indexOf(r); await dbDel('recs', r.key); await dbDel('files', r.key); delete FILES[r.key];
+    RECS = RECS.filter(function (x) { return x !== r; }); var nx = visibleRecs()[Math.min(i, visibleRecs().length - 1)]; CUR = nx ? nx.key : null; renderEdit(); renderHeader();
+  });
+  $('#bOrig').addEventListener('click', function () { var r = curRec(); if (r && FILES[r.key]) shareOrDownload(FILES[r.key], r.name); else toast('Photo file not loaded.'); });
   $('#bPrev').addEventListener('click', function () { stepEdit(-1); }); $('#bNext').addEventListener('click', function () { stepEdit(1); });
   $('#dlTpl').addEventListener('click', function () { var t = typeById($('#bType').value); shareOrDownload(writeXlsx(templateFor(t.id), '', [40, 18, 14, 22].concat(t.fields.map(function () { return 30; })).concat([50])), (SETUP.project.contract || 'Photos') + '_' + t.tag + '_Template.xlsx'); });
   $('#batchIn').addEventListener('change', function (e) { var f = e.target.files[0]; e.target.value = ''; if (f) loadBatch(f).catch(function (er) { toast('Could not read the file: ' + er.message, 5000); }); });
@@ -815,7 +827,7 @@ async function start() {
   $('#cfgSave').addEventListener('click', function () { shareOrDownload(new Blob([JSON.stringify(SETUP, null, 1)], { type: 'application/json' }), (SETUP.project.contract || 'Project') + '_Photo_Editor_Setup.json'); });
   $('#cfgIn').addEventListener('change', async function (e) { var f = e.target.files[0]; e.target.value = ''; if (!f) return; try { var s = JSON.parse(await f.text()); if (!s.types) throw 0; SETUP = s; saveSetup(); fillTypeSelect($('#imType')); renderSetup(); toast('Setup loaded.'); } catch (er) { toast('That is not a setup file from this app.'); } });
   $('#cfgReset').addEventListener('click', function () { if (!confirm('Reset all inspection types, findings and fields to the defaults? Photos keep their labels.')) return; SETUP = defaultSetup(PLAN); saveSetup(); renderSetup(); });
-  $('#wipe').addEventListener('click', async function () { if (!confirm('Remove ALL photos and labels from this app? Your original photo files are not touched. This cannot be undone.')) return; await dbClear('recs'); RECS = []; FILES = {}; renderList(); toast('All photos removed from the app.'); });
+  $('#wipe').addEventListener('click', async function () { if (!confirm('Remove ALL photos and labels from this app? Your original photo files are not touched. This cannot be undone.')) return; await dbClear('recs'); await dbClear('files'); RECS = []; FILES = {}; renderList(); toast('All photos removed from the app.'); });
   renderList();
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
 }
