@@ -103,7 +103,7 @@ function dbClear(store) { return new Promise(function (res) { var t = DB.transac
 var LASTCAM = [];
 var PLAN = null, SETUP = null, STRUCTS = [], RECS = [], FILES = {}, CUR = null, SEL = {};
 function saveSetup() { localStorage.setItem('ppe_setup', JSON.stringify(SETUP)); renderHeader(); }
-function saveRec(r) { var c = Object.assign({}, r); return dbPut('recs', c); }
+function saveRec(r) { if (READY) { READY.btn.textContent = READY.label; if (READY.btn.id !== 'exZip') READY.btn.classList.remove('pri'); READY = null; } var c = Object.assign({}, r); return dbPut('recs', c); }
 function typeById(id) { return SETUP.types.filter(function (t) { return t.id === id; })[0] || SETUP.types[0]; }
 function locInfo(n) { return SETUP.locs.filter(function (l) { return +l.n === +n; })[0]; }
 
@@ -473,6 +473,7 @@ function renderEdit() {
   $('#eLoc').textContent = locLine(r) + (r.status !== 'ok' && t.match.length ? '  -  ' + STLAB[r.status] : '');
   var g = groupInfo(r);
   $('#bOrig').classList.toggle('hide', !r.kept);
+  if (!(READY && READY.btn.id === 'bLab')) $('#bLab').textContent = 'Save labelled photo to phone';
   $('#eInfo').textContent = r.name + (g.m > 1 ? ' - photo ' + g.n + ' of ' + g.m : '') + (FILES[r.key] ? '' : ' - re-add this photo to export it');
   var fb = $('#eFind'); fb.innerHTML = '';
   t.findings.forEach(function (f) {
@@ -497,7 +498,7 @@ function renderEdit() {
   });
   refreshPreview();
 }
-function stepEdit(d) { var V = visibleRecs(), i = V.map(function (r) { return r.key; }).indexOf(CUR); if (i < 0) return; i = Math.max(0, Math.min(V.length - 1, i + d)); CUR = V[i].key; renderEdit(); }
+function stepEdit(d) { if (READY && READY.btn.id === 'bLab') { READY.btn.textContent = READY.label; READY.btn.classList.remove('pri'); READY = null; } var V = visibleRecs(), i = V.map(function (r) { return r.key; }).indexOf(CUR); if (i < 0) return; i = Math.max(0, Math.min(V.length - 1, i + d)); CUR = V[i].key; renderEdit(); }
 
 /* ---------------- save camera photos to the phone ---------------- */
 function showSaveBar() {
@@ -516,6 +517,43 @@ async function shareFiles(list) {
 }
 function unsavedCam() { return RECS.filter(function (r) { return r.kept && !r.saved && FILES[r.key]; }).sort(function (a, b) { return (a.time || '').localeCompare(b.time || ''); }); }
 function camStat() { var n = unsavedCam().length; $('#camStat').textContent = n ? n + ' photo' + (n > 1 ? 's' : '') + ' taken in the app not saved to the phone yet' : 'All photos taken in the app are saved to the phone.'; }
+
+/* ---------------- save labelled photos to the phone (two taps: prepare, then save) ---------------- */
+var READY = null;
+async function prepareLabelled(list, btn, statEl) {
+  var out = [], old = btn.textContent;
+  btn.disabled = true;
+  for (var i = 0; i < list.length; i++) {
+    btn.textContent = 'Preparing ' + (i + 1) + ' of ' + list.length + '...';
+    try { var o = await renderFull(list[i]); out.push({ r: list[i], file: new File([o.blob], outName(list[i]), { type: 'image/jpeg' }) }); }
+    catch (e) { toast('Could not label ' + list[i].name + ': ' + e.message, 4000); }
+  }
+  btn.disabled = false;
+  if (!out.length) { btn.textContent = old; return; }
+  READY = { items: out, btn: btn, label: old };
+  btn.textContent = 'Tap to save ' + out.length + ' labelled photo' + (out.length > 1 ? 's' : '');
+  btn.classList.add('pri');
+  if (statEl) statEl.textContent = out.length + ' labelled photo' + (out.length > 1 ? 's are' : ' is') + ' ready. Tap the button again, then choose Save Image(s) or Save to Files.';
+}
+async function saveReady() {
+  var R = READY; READY = null;
+  var files = R.items.map(function (x) { return x.file; });
+  R.btn.textContent = R.label; if (R.btn.id !== 'exZip') R.btn.classList.remove('pri');
+  try {
+    if (navigator.canShare && navigator.canShare({ files: files })) await navigator.share({ files: files });
+    else files.forEach(function (f) { downloadBlob(f, f.name); });
+  } catch (e) { if (e && e.name === 'AbortError') return; toast('Could not save: ' + e.message, 4000); return; }
+  for (var i = 0; i < R.items.length; i++) { R.items[i].r.labSaved = true; R.items[i].r.exported = true; await saveRec(R.items[i].r); }
+  toast(files.length + ' labelled photo' + (files.length > 1 ? 's' : '') + ' sent to the phone.');
+  renderList();
+}
+function labelledToPhone(list, btn, statEl) {
+  if (READY && READY.btn === btn) return saveReady();
+  READY = null;
+  list = list.filter(function (r) { return FILES[r.key]; });
+  if (!list.length) return toast('Re-add the photo files first (Photos > Add photos).');
+  prepareLabelled(list.slice(0, 10), btn, statEl);
+}
 
 /* ---------------- Excel helpers ---------------- */
 function sheetRows(file) {
@@ -830,6 +868,11 @@ async function start() {
     if (!confirm('Remove this photo and its label from the app?' + (r.kept && !r.saved ? ' This photo was taken in the app and is NOT saved to your phone - it will be gone.' : ' Your original photo file is not touched.'))) return;
     var V = visibleRecs(), i = V.indexOf(r); await dbDel('recs', r.key); await dbDel('files', r.key); delete FILES[r.key];
     RECS = RECS.filter(function (x) { return x !== r; }); var nx = visibleRecs()[Math.min(i, visibleRecs().length - 1)]; CUR = nx ? nx.key : null; renderEdit(); renderHeader();
+  });
+  $('#bLab').addEventListener('click', function () { var r = curRec(); if (r) labelledToPhone([r], $('#bLab'), null); });
+  $('#exPhone').addEventListener('click', function () {
+    var set = exportSet(); if ($('#exWhich').value !== 'sel') set = set.filter(function (r) { return !r.labSaved; }).concat(set.filter(function (r) { return r.labSaved; }));
+    labelledToPhone(set, $('#exPhone'), $('#exStat'));
   });
   $('#bOrig').addEventListener('click', function () { var r = curRec(); if (r && FILES[r.key]) shareOrDownload(FILES[r.key], r.name); else toast('Photo file not loaded.'); });
   $('#bPrev').addEventListener('click', function () { stepEdit(-1); }); $('#bNext').addEventListener('click', function () { stepEdit(1); });
